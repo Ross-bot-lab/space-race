@@ -109,6 +109,7 @@ function setMode(newMode) {
   document.getElementById('controls').hidden = mode !== 'fuelmix';
   document.getElementById('chefControls').hidden = mode !== 'chef';
   document.getElementById('hangarPanel').hidden = mode !== 'hangar';
+  document.getElementById('crewSpots').hidden = mode !== 'hangar';
   if (game) renderTopBar();
 }
 
@@ -596,13 +597,21 @@ const CREW_NAMES = {
           engineer: 'NIKOLAI ORLOV', doctor: 'DR IRINA PETROVA', chef: 'BORIS KUZNETSOV' },
 };
 const ROLES = {
-  pilot: { title: 'PILOT', suit: '#e8e6ff' },
-  astronaut1: { title: 'ASTRONAUT', suit: '#ff8c42' },
-  astronaut2: { title: 'ASTRONAUT', suit: '#ff8c42' },
-  engineer: { title: 'ENGINEER', suit: '#ffd166' },
-  doctor: { title: 'DOCTOR', suit: '#9be7ff' },
-  chef: { title: 'CHEF', suit: '#f5f0e6' },
+  pilot: { title: 'PILOT', suit: '#e8e6ff', job: 'Will fly your rocket on launch day.' },
+  astronaut1: { title: 'ASTRONAUT', suit: '#ff8c42', job: 'Drives the supply trucks and will fly on missions.' },
+  astronaut2: { title: 'ASTRONAUT', suit: '#ff8c42', job: 'Drives the supply trucks and will fly on missions.' },
+  engineer: { title: 'ENGINEER', suit: '#ffd166', job: 'Builds ship parts in the Workshop.' },
+  doctor: { title: 'DOCTOR', suit: '#9be7ff', job: 'Keeps the crew healthy and treats injuries.' },
+  chef: { title: 'CHEF', suit: '#f5f0e6', job: 'Cooks meals for everyone in the Canteen.' },
 };
+// How someone feels about you, from their mood
+function relationship(mood) {
+  if (mood >= 80) return ['LOYAL', 'green', 'Trusts you completely.'];
+  if (mood >= 60) return ['FRIENDLY', 'green', 'Happy to work for you.'];
+  if (mood >= 40) return ['UNSURE', 'gold', 'Starting to doubt you.'];
+  if (mood >= 20) return ['UPSET', 'red', 'Unhappy with how they are treated.'];
+  return ['ANGRY', 'red', 'Very unhappy. Feed them and treat them well!'];
+}
 const HUNGRY_BELOW = 30;       // below this, a crew member is hungry and works slower
 const MEAL_FILLS = 40;         // how much one meal fills someone up
 const FOOD_GOES_OFF = 2;       // meals go off after this many seasons
@@ -610,7 +619,7 @@ const SEASON_HUNGER = 15;      // everyone gets this much hungrier each season
 
 function makeCrew(countryKey) {
   return Object.keys(ROLES).map((role) => ({
-    role, name: CREW_NAMES[countryKey][role], full: 100, mood: 100,
+    role, name: CREW_NAMES[countryKey][role], full: 100, mood: 100, jobs: 0,
   }));
 }
 function crewMember(role) { return game.crew.find((c) => c.role === role); }
@@ -619,6 +628,7 @@ function isHungry(c) { return c.full < HUNGRY_BELOW; }
 function work(role, hunger) {
   const c = crewMember(role);
   c.full = Math.max(0, c.full - hunger);
+  c.jobs += 1;
 }
 
 // ---- Canteen ----
@@ -690,6 +700,42 @@ function openHangar() {
   }).join('');
   document.getElementById('crewList').innerHTML =
     '<div class="crewHead"><span>CREW</span><span>FOOD</span><span>MOOD</span></div>' + rows;
+
+  // A name label and a clickable spot over each crew member in the picture
+  const spots = document.getElementById('crewSpots');
+  spots.innerHTML = '';
+  game.crew.forEach((c, i) => {
+    const pos = crewPosition(i);
+    const btn = document.createElement('button');
+    btn.className = 'crewSpot';
+    btn.style.left = ((pos.x - 5) / W * 100) + '%';
+    btn.style.top = ((pos.y - 6) / H * 100) + '%';
+    btn.style.width = (16 / W * 100) + '%';
+    btn.style.height = (17 / H * 100) + '%';
+    btn.innerHTML = `<span>${c.name.replace('DR ', '').split(' ')[0]}</span>`;
+    btn.setAttribute('aria-label', 'About ' + c.name);
+    btn.addEventListener('click', () => { if (dialog.hidden) showCrewCard(c); });
+    spots.appendChild(btn);
+  });
+}
+
+// Where each crew member stands in the hangar picture
+function crewPosition(i) {
+  return { x: 98 + (i % 3) * 20, y: i < 3 ? 60 : 88 };
+}
+
+// The card that pops up when you click a crew member
+function showCrewCard(c) {
+  const [rel, relColor, relText] = relationship(c.mood);
+  const status = isHungry(c) ? '<span class="red">HUNGRY: works slower</span>' :
+    c.full < 60 ? '<span class="gold">PECKISH: will need food soon</span>' : '<span class="green">WELL FED: working well</span>';
+  showDialog(c.name,
+    `<p class="sky">${ROLES[c.role].title}</p>` +
+    `<p>${ROLES[c.role].job}</p>` +
+    `<p>FOOD <span class="gold">${c.full}%</span> &middot; MOOD <span class="gold">${c.mood}%</span> &middot; JOBS DONE <span class="gold">${c.jobs}</span></p>` +
+    `<p>${status}</p>` +
+    `<p>Relationship with you: <span class="${relColor}">${rel}</span>. ${relText}</p>`,
+    [{ label: 'CLOSE', onClick: hideDialog }]);
 }
 document.getElementById('leaveHangar').addEventListener('click', () => setMode('base'));
 
@@ -756,7 +802,7 @@ function drawHangar() {
   }
   // The crew lined up on the right
   game.crew.forEach((c, i) => {
-    const px = 96 + (i % 3) * 20, py = i < 3 ? 60 : 84;
+    const { x: px, y: py } = crewPosition(i);
     const colors = { H: '#e8e6ff', V: '#2a5a8a', S: ROLES[c.role].suit, B: game.me.color, D: '#4a4f72' };
     // hungry crew droop a little
     drawSprite(PERSON, colors, px, py + (isHungry(c) ? 1 : 0), 1);

@@ -130,6 +130,19 @@ body {
   white-space: nowrap;
 }
 
+/* Crew in the hangar: name label above each person */
+#crewSpots { position: absolute; inset: 4px; }
+.crewSpot {
+  position: absolute; background: transparent; border: 2px dashed transparent;
+  border-radius: 4px; padding: 0; cursor: pointer;
+  display: flex; align-items: flex-start; justify-content: center;
+}
+.crewSpot:hover, .crewSpot:focus-visible { border-color: var(--gold); outline: none; }
+.crewSpot span {
+  background: rgba(7, 4, 26, 0.85); color: var(--sky);
+  padding: 2px 4px; margin-top: -1.9em; font-size: 0.75em; white-space: nowrap;
+}
+
 #hud {
   position: absolute;
   inset: 0;
