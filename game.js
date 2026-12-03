@@ -176,10 +176,11 @@ function update(dt) {
     zoneTimer = ZONE_MOVE_START + (ZONE_MOVE_END - ZONE_MOVE_START) * progress;
   }
 
-  // Now and then the engine kicks and bumps the needle one section
+  // Now and then the engine kicks and bumps the needle one section to the RIGHT.
+  // If it's already on the last section, it jumps back to the far left.
   kickTimer -= dt;
   if (kickTimer <= 0) {
-    needle += Math.random() < 0.5 ? -1 : 1;
+    needle = needle >= SECTIONS - 1 ? 0 : needle + 1;
     kickTimer = KICK_START + (KICK_END - KICK_START) * progress;
   }
 
