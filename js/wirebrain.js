@@ -131,11 +131,11 @@ const WireBrain = (function () {
     solvedAt = null;
     makePuzzle();
     showDialog(opts.title || 'WIRE THE BRAIN',
-      howToPlay([
+      (opts.intro || '') + howToPlay([
         'Click or tap a wire piece to turn it. (Or use the <b>arrow keys</b> and <b>SPACE</b>.)',
         'Power comes from the battery on the left. It flows into a piece only when the wires <span class="gold">touch end to end</span>.',
         'Lit pieces turn <span class="gold">yellow</span> and pass the power on to the next piece.',
-        'Light up <span class="gold">all 20 pieces</span> to win. Faster = a better computer.',
+        'Light up <span class="gold">all 20 pieces</span> to win. Faster is better!',
       ], (c) => {
         c.fillStyle = '#ffd166'; c.fillRect(2, 7, 8, 10);           // battery
         c.fillStyle = '#b8860b'; c.fillRect(2, 7, 8, 3);
@@ -151,13 +151,13 @@ const WireBrain = (function () {
         c.fillRect(56, 2, 4, 1); c.fillRect(59, 2, 1, 3); c.fillRect(58, 4, 3, 1);
       }) +
       (opts.hungry ? '<p class="red">Your engineer is hungry and works slower: less time!</p>' : '') +
-      `<p class="sky">You have ${TIME_LIMIT} seconds. Faster means a better computer.</p>`,
+      `<p class="sky">You have ${TIME_LIMIT} seconds.</p>`,
       [{ label: 'START WIRING', onClick: begin }]);
   }
 
   function begin() {
     hideDialog();
-    document.getElementById('hudTitle').textContent = 'GUIDANCE: WIRE THE BRAIN';
+    document.getElementById('hudTitle').textContent = options.hudTitle || 'GUIDANCE: WIRE THE BRAIN';
     running = true;
     time = 0;
   }

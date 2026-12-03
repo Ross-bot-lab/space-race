@@ -18,13 +18,15 @@ Open `index.html` in any web browser (double-click it).
   - **Hangar**: see your rocket being built and check on your crew.
 - **Top bar**: season and year, budget, action points, materials, and the race to Mars.
 - **Crew**: six astronauts (pilot, 2 astronauts, engineer, doctor, chef). Work makes them hungry; hungry crew work slower and get unhappy.
-- **Crew in the main room**: they walk around, blink, sometimes fart, and stop to chat. Click the speech bubble to join in. Kind answers make them happier. Happy, well-fed crew have exciting chats; hungry or upset crew moan.
+- **Crew in the main room**: they walk around, blink, and stop to chat. Click the speech bubble to join in. Kind answers make them happier. Happy, well-fed crew have exciting chats; hungry or upset crew moan.
 - **Sprites**: three women and three men per crew, in work clothes for their job. The USA and Soviet rockets look different.
 - **Fuel tank**: weld it in Steady Seam (Easy, Normal or Hard: Hard has a faster torch). The engineer welds, or try your luck with someone else.
 - **Launch day**: once the engine, guidance and tank are built, press LAUNCH in the Hangar. Countdown, Fuel Mix for liftoff, steer past birds, balloons and space rocks, then fix the leaks to put a satellite in orbit. ABORT saves your parts for money.
 - **Supply Run**: at the Supply Depot, drive the truck around a map collecting crates (5 at a time), then unload at the depot. Astronauts drive, or try your luck with someone else.
 - **Test Mode and Restart**: TEST MODE on the first screen starts with everything ready; RESTART in the main room starts a new game.
 - **Embassy**: make friends with the UK, France, India and Japan. Answer their messages kindly, trade materials, do favours (Radio Signal). Best friends send gifts; ignored friends drift away.
+- **Research Lab**: go through the LAB door. Pick a project, pay for it, and it finishes after a few seasons. Play a puzzle once per project to speed it up; every successful launch also takes a season off. The tree: Mk2 engine, guidance and tank, then Mk3, then the crewed capsule. Researched parts are built in the Workshop: they give more fuel, better steering and fewer leaks, last longer, and look cooler on the rocket.
+- **Save**: the SAVE button keeps your game in this browser. CONTINUE SAVED GAME on the first screen carries on.
 - **Goals**: click the Mars poster to see what you've done and your next step.
 - **How to play**: every mini game starts with a short how-to-play box.
 - **Rewards**: after building a part, choose 1 of 3 rewards.
@@ -40,6 +42,7 @@ Open `index.html` in any web browser (double-click it).
 - `js/launch.js`: launch day (countdown, steering past obstacles, fixing leaks)
 - `js/supplyrun.js`: the Supply Run mini game (drive the truck, collect crates)
 - `js/favour.js`: the Favour mini game, Radio Signal (repeat the light pattern)
+- `js/research.js`: the Research Lab (research tree, lab room, speed-up puzzle)
 - `js/roomcrew.js`: crew walking and chatting in the main room
 - `js/fuelmix.js`: the Fuel Mix mini game
 - `js/wirebrain.js`: the Wire the Brain mini game

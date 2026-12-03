@@ -66,6 +66,7 @@ function newGame(countryKey) {
     allies: makeAllies(),               // friendly countries and how much they like you
     done: {},                           // achievements you have unlocked
     stats: { collected: 0, meals: 0 },  // running totals for achievements
+    research: { current: null, done: {} },   // the Research Lab: what's being worked on, and what's finished
   };
   document.documentElement.style.setProperty('--you', me.color);
   document.documentElement.style.setProperty('--rival', game.rival.color);
@@ -119,7 +120,8 @@ function setMode(newMode) {
   document.getElementById('chefControls').hidden = mode !== 'chef';
   document.getElementById('hangarPanel').hidden = mode !== 'hangar';
   document.getElementById('crewSpots').hidden = mode !== 'hangar';
-  document.getElementById('backArrow').hidden = mode !== 'hangar';
+  document.getElementById('labPanel').hidden = mode !== 'lab';
+  document.getElementById('backArrow').hidden = mode !== 'hangar' && mode !== 'lab';
   if (!inBase) document.getElementById('chatSpot').hidden = true;
   if (game && game.test && mode === 'base') game.ap = ACTION_POINTS;   // test mode: actions never run out
   if (game) renderTopBar();
@@ -145,15 +147,57 @@ function renderTopBar() {
 // ---------- 5. Picking your country ----------
 function showCountryPicker() {
   setMode('pick');
+  const saved = readSave();
+  const buttons = [
+    { label: '<span class="flag usa"></span>USA', onClick: () => startGame('usa') },
+    { label: '<span class="flag ussr"></span>SOVIET UNION', onClick: () => startGame('ussr') },
+    { label: 'TEST MODE', onClick: showTestPicker },
+  ];
+  if (saved) buttons.unshift({ label: '&#128190; CONTINUE SAVED GAME', onClick: () => loadGame(saved) });
   showDialog('SPACE RACE',
     '<p>It is spring 1957. The race to space has begun.</p>' +
+    (saved ? `<p class="gold">You have a saved game: ${COUNTRIES[saved.countryKey].name}, ${SEASONS[saved.turn % 4]} ${1957 + Math.floor(saved.turn / 4)}.</p>` : '') +
     '<p class="sky">Which space agency will you lead?</p>',
-    [
-      { label: '<span class="flag usa"></span>USA', onClick: () => startGame('usa') },
-      { label: '<span class="flag ussr"></span>SOVIET UNION', onClick: () => startGame('ussr') },
-      { label: 'TEST MODE', onClick: showTestPicker },
-    ]);
+    buttons);
 }
+
+// ---------- Saving and loading ----------
+// The save lives in this web browser, so it is there next time you open the game here.
+const SAVE_KEY = 'spaceRaceSave';
+function readSave() {
+  try {
+    const data = JSON.parse(localStorage.getItem(SAVE_KEY));
+    return data && COUNTRIES[data.countryKey] ? data : null;
+  } catch (e) { return null; }
+}
+function saveGame() {
+  // "me" and "rival" hold functions, so we save just the country key and rebuild them on load
+  const { me, rival, ...rest } = game;
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(rest));
+    showDialog('GAME SAVED',
+      `<p class="green">Saved: ${dateText()}.</p>` +
+      '<p class="sky">Next time you open the game, pick CONTINUE SAVED GAME to carry on from here.</p>' +
+      '<p style="opacity:0.7">The save is kept in this web browser on this device.</p>',
+      [{ label: 'OK', onClick: hideDialog }]);
+  } catch (e) {
+    showDialog('COULD NOT SAVE',
+      '<p class="red">This browser would not let the game save (it may be in private mode).</p>',
+      [{ label: 'OK', onClick: hideDialog }]);
+  }
+}
+function loadGame(saved) {
+  newGame(saved.countryKey);
+  Object.assign(game, saved);
+  game.research = game.research || { current: null, done: {} };   // saves from before the Research Lab
+  RoomCrew.reset();
+  setMode('base');
+  hideDialog();
+}
+document.getElementById('saveBtn').addEventListener('click', () => {
+  if (!dialog.hidden || mode !== 'base') return;
+  saveGame();
+});
 
 // TEST MODE: for trying things out quickly. You start with every part built,
 // lots of money and materials, food, and a well-fed, happy crew.
@@ -174,6 +218,7 @@ function startTestGame(countryKey) {
   game.materials = { metal: 30, fuel: 30, electronics: 30 };
   for (const k of ['engine', 'guidance', 'tank']) { game.parts[k] = { quality: 75, launches: 9 }; game.done['build_' + k] = true; }
   game.progress = 15;
+  game.research.done = { engine2: true };   // test mode: Mk2 engine already researched
   for (let i = 0; i < 6; i++) game.food.push({ made: 0 });
   setMode('base');
   hideDialog();
@@ -198,6 +243,7 @@ function startGame(countryKey) {
 // x, y, w, h is the clickable area on the 160 x 120 canvas.
 const STATIONS = [
   { id: 'embassy',  name: 'EMBASSY', x: 2, y: 8, w: 30, h: 37, open: openEmbassy },
+  { id: 'lab',      name: 'LAB', x: 34, y: 12, w: 14, h: 33, open: openLab },
   { id: 'goals',    name: 'GOALS', x: 111, y: 8, w: 20, h: 28, open: openGoals },
   { id: 'workshop', name: 'WORKSHOP', x: 2, y: 46, w: 44, h: 50, open: openWorkshop },
   { id: 'depot',    name: 'SUPPLY DEPOT', x: 47, y: 56, w: 30, h: 40, open: openDepot },
@@ -252,7 +298,7 @@ const TOOL_COLORS = { L: '#c9cde0' };
 const room = document.createElement('canvas');
 room.width = W;
 room.height = H;
-const WINDOW = { x: 34, y: 10, w: 70, h: 30 };
+const WINDOW = { x: 52, y: 10, w: 52, h: 30 };
 (function drawRoom() {
   const r = room.getContext('2d');
   // Ceiling
@@ -275,6 +321,20 @@ const WINDOW = { x: 34, y: 10, w: 70, h: 30 };
   r.fillRect(WINDOW.x - 2, WINDOW.y, 2, WINDOW.h);
   r.fillRect(WINDOW.x + WINDOW.w, WINDOW.y, 2, WINDOW.h);
   r.fillRect(WINDOW.x + WINDOW.w / 2 - 1, WINDOW.y, 2, WINDOW.h);
+  // The Research Lab door, with a little round window and a sign
+  r.fillStyle = '#1a1426'; r.fillRect(34, 12, 15, 61);
+  r.fillStyle = '#c9cde0'; r.fillRect(35, 13, 13, 60);
+  r.fillStyle = '#e8e6ff'; r.fillRect(36, 14, 11, 58);
+  r.fillStyle = '#1a1426'; r.fillRect(38, 24, 7, 7);
+  r.fillStyle = '#4da3ff'; r.fillRect(39, 25, 5, 5);
+  r.fillStyle = '#9be7ff'; r.fillRect(39, 25, 2, 2);
+  r.fillStyle = '#8a8fb0'; r.fillRect(44, 44, 2, 4);          // handle
+  r.fillStyle = '#3ddc84'; r.fillRect(36, 15, 11, 6);           // green LAB sign
+  r.fillStyle = '#0b3d22';
+  // tiny L A B letters
+  r.fillRect(37, 16, 1, 4); r.fillRect(37, 19, 2, 1);
+  r.fillRect(40, 16, 2, 1); r.fillRect(40, 16, 1, 4); r.fillRect(42, 17, 1, 3); r.fillRect(40, 18, 3, 1);
+  r.fillRect(44, 16, 1, 4); r.fillRect(45, 16, 1, 1); r.fillRect(45, 18, 1, 1); r.fillRect(45, 19, 1, 1); r.fillRect(46, 17, 1, 1);
   // Skirting board where the wall meets the floor
   r.fillStyle = '#3b2d7a';
   r.fillRect(0, 72, W, 2);
@@ -528,6 +588,17 @@ const PARTS = {
   },
 };
 
+// What a part costs at a given Mk: Mk2 costs 1.5 times as much, Mk3 twice as much
+function partCost(key, mk) {
+  const base = PARTS[key].cost, times = 1 + (mk - 1) * 0.5, c = {};
+  for (const k of Object.keys(base)) c[k] = Math.round(base[k] * times);
+  return c;
+}
+function builtName(key) {
+  const part = game.parts[key];
+  return partName(key, part && part.mk ? part.mk : 1);
+}
+
 function canAfford(cost) {
   return game.ap >= 1 && game.budget >= cost.money && hasMaterials(cost);
 }
@@ -546,12 +617,15 @@ function openWorkshop() {
   for (const key of Object.keys(PARTS)) {
     const p = PARTS[key];
     const built = game.parts[key];
-    html += `<p><span class="gold">${p.name}</span> (${p.gameName}): ` +
-      (built ? `quality ${built.quality}%, lasts about ${built.launches} launches.` : 'not built yet.') +
-      `<br>Cost: ${costText(p.cost)}</p>`;
+    const mk = techMk(key), cost = partCost(key, mk);
+    const upgrade = built && (built.mk || 1) < mk;
+    html += `<p><span class="gold">${partName(key, mk)}</span> (${p.gameName}): ` +
+      (built ? `you have a ${builtName(key)}, quality ${built.quality}%, lasts about ${built.launches} launches.` : 'not built yet.') +
+      (upgrade ? ' <span class="green">Mk' + mk + ' is ready to build!</span>' : '') +
+      `<br>Cost: ${costText(cost)}</p>`;
     buttons.push({
-      label: (built ? 'REBUILD ' : 'BUILD ') + p.name.split(' ')[0],
-      disabled: !canAfford(p.cost),
+      label: (upgrade ? 'UPGRADE ' : built ? 'REBUILD ' : 'BUILD ') + PART_WORDS[key].split(' ').pop() + (mk > 1 ? ' MK' + mk : ''),
+      disabled: !canAfford(cost),
       onClick: () => (p.chooseWorker ? chooseWelder(key) : buildPart(key)),
     });
   }
@@ -609,7 +683,9 @@ function spinLuck(c, onStart, startLabel) {
 // skill: 1 to 5 stars (only used by mini games that care about it)
 function buildPart(key, worker = crewMember('engineer'), skill = 3) {
   const p = PARTS[key];
-  const c = p.cost;
+  const mk = techMk(key);
+  const name = partName(key, mk);
+  const c = partCost(key, mk);
   game.ap -= 1;
   game.budget -= c.money;
   for (const m of Object.keys(MATERIAL_NAMES)) game.materials[m] -= c[m];
@@ -617,23 +693,23 @@ function buildPart(key, worker = crewMember('engineer'), skill = 3) {
   const hungry = isHungry(engineer);       // a hungry worker works slower
   setMode(p.mode);
   p.game.start({
-    title: 'BUILD ' + p.name,
+    title: 'BUILD ' + name,
     hungry,
     skill: p.chooseWorker ? skill : undefined,
     onFinish: (quality) => {
       work(worker.role, 25);               // building is hard work!
-      const launches = 1 + Math.floor(quality / 20);
+      const launches = 1 + Math.floor(quality / 20) + (mk - 1) * 2;   // better Mks last longer
       const bonus = quality * 2;                     // up to 200k extra funding
-      game.parts[key] = { quality, launches };
+      game.parts[key] = { quality, launches, mk };
       game.done['build_' + key] = true;
       game.budget += bonus;
       // Each part moves your ship along the Mars bar. It never moves back.
       let total = 0;
-      for (const k of Object.keys(game.parts)) total += 1 + game.parts[k].quality / 100 * 4;
+      for (const k of Object.keys(game.parts)) total += 1 + game.parts[k].quality / 100 * 4 + ((game.parts[k].mk || 1) - 1) * 2;
       game.progress = Math.max(game.progress, total);
       const verdict = quality >= 80 ? 'Superb work!' : quality >= 50 ? 'Solid work.' : 'Rough work. It may fail early!';
       setMode('base');
-      showDialog(p.name + ' BUILT',
+      showDialog(name + ' BUILT',
         `<p>Quality <span class="gold">${quality}%</span>. ${verdict}</p>` +
         `<p>It should last about ${launches} launch${launches === 1 ? '' : 'es'}.</p>` +
         (key === 'tank' ? `<p>${quality >= 80 ? 'Strong seams: it should hardly leak on launch day.' : quality >= 50 ? 'A few weak seams: it might leak a little on launch day.' : 'Weak seams: expect leaks on launch day!'}</p>` : '') +
@@ -919,7 +995,10 @@ document.getElementById('launchBtn').addEventListener('click', () => {
         setMode('flight');
         Launch.start({
           liftoff, country: game.countryKey,
-          guidance: game.parts.guidance.quality, tank: game.parts.tank.quality,
+          // researched parts help: more fuel, sharper steering, fewer leaks
+          fuelBonus: ((game.parts.engine.mk || 1) - 1) * 10,
+          guidance: game.parts.guidance.quality + ((game.parts.guidance.mk || 1) - 1) * 15,
+          tank: game.parts.tank.quality + ((game.parts.tank.mk || 1) - 1) * 15,
           onFinish: launchResult,
         });
       },
@@ -934,7 +1013,7 @@ function wearParts(keepChance) {
     const part = game.parts[k];
     if (!part) continue;
     part.launches -= 1;
-    if (part.launches <= 0 || Math.random() > keepChance) { delete game.parts[k]; lost.push(PARTS[k].name); }
+    if (part.launches <= 0 || Math.random() > keepChance) { lost.push(builtName(k)); delete game.parts[k]; }
   }
   return lost;
 }
@@ -949,6 +1028,8 @@ function launchResult(outcome, stats) {
     game.progress = Math.min(100, game.progress + (first ? 10 : 3));
     for (const c of game.crew) c.mood = Math.min(100, c.mood + (first ? 15 : 5));
     const lost = wearParts(1);
+    const hadResearch = !!game.research.current;
+    const researchNote = cutResearch(1);       // a success inspires the scientists: research 1 season sooner
     renderTopBar();
     showDialog(first ? 'SATELLITE IN ORBIT!' : 'ANOTHER SATELLITE UP!',
       (first ? `<p class="gold">"${game.me.name} satellite circles the Earth!" say newspapers around the world.</p>` +
@@ -956,7 +1037,8 @@ function launchResult(outcome, stats) {
         '<p>Another satellite joins the first one in orbit.</p>') +
       `<p class="green">Leaders reward you with ${game.me.money(bonus)}. Your crew cheer!</p>` +
       `<p>Fuel left: ${stats.fuel}%. Hull: ${'♥'.repeat(stats.hull)}</p>` +
-      (lost.length ? `<p class="red">Worn out after the flight: ${lost.join(', ')}. Rebuild in the Workshop.</p>` : ''),
+      (lost.length ? `<p class="red">Worn out after the flight: ${lost.join(', ')}. Rebuild in the Workshop.</p>` : '') +
+      (researchNote ? `<p class="gold">${researchNote}</p>` : hadResearch ? '<p class="sky">Inspired scientists: your research is 1 season sooner!</p>' : ''),
       [{ label: 'HOORAY!', onClick: hideDialog }]);
   } else if (outcome === 'abort') {
     const cost = 100;
@@ -1003,9 +1085,8 @@ function drawHangar() {
   for (let y = 32; y < 100; y += 8) ctx.fillRect(74, y, 10, 1);
   // The rocket: USA and Soviet rockets look different.
   // Dashed outlines show parts you haven't built yet.
-  Sprites.drawRocket(ctx, game.countryKey, 42, 37, {
-    engine: !!game.parts.engine, guidance: !!game.parts.guidance, tank: !!game.parts.tank,
-  });
+  const mkOf = (k) => (game.parts[k] ? game.parts[k].mk || 1 : 0);   // 0 = not built
+  Sprites.drawRocket(ctx, game.countryKey, 42, 37, { engine: mkOf('engine'), guidance: mkOf('guidance'), tank: mkOf('tank') });
   if (game.parts.guidance) {                                 // blinking lights on the computer
     ctx.fillStyle = Math.floor(t / 0.4) % 2 ? '#3ddc84' : '#ffd166';
     ctx.fillRect(game.countryKey === 'usa' ? 56 : 59, 53, 2, 2);
@@ -1070,11 +1151,13 @@ const GOALS = [
   { text: 'Build the GUIDANCE COMPUTER in the Workshop', bar: true, done: () => game.done.build_guidance },
   { text: 'Build the FUEL TANK in the Workshop', bar: true, done: () => game.done.build_tank },
   { text: 'Launch your first satellite from the Hangar', bar: true, done: () => game.satellites > 0 },
+  { text: 'Finish a research project in the Research Lab', bar: true, done: () => Object.keys(game.research.done).length > 0 },
+  { text: 'Research the CREWED CAPSULE (top of the tree)', bar: true, done: () => game.research.done.capsule },
   { text: 'Make a good friend at the Embassy (friendship 60+)', done: () => game.done.goodFriend },
   { text: 'Collect 20 materials on supply runs', count: () => game.stats.collected, of: 20 },
   { text: 'Cook 10 meals in the Canteen', count: () => game.stats.meals, of: 10 },
 ];
-const FUTURE_GOALS = ['Research Mk2 parts in the Research Lab', 'Send a person into space', 'Land on the Moon', 'Build a base on Mars and bring the crew home'];
+const FUTURE_GOALS = ['Send a person into space', 'Land on the Moon', 'Build a base on Mars and bring the crew home'];
 
 function openGoals() {
   const isDone = (g) => (g.count ? g.count() >= g.of : !!g.done());
@@ -1239,7 +1322,7 @@ function seasonForAllies() {
         if (parts.length) {
           const k = parts[Math.floor(Math.random() * parts.length)];
           game.parts[k].launches += 2;
-          notes.push(`${ally.name} engineers repair your ${PARTS[k].name}: it lasts 2 more launches!`);
+          notes.push(`${ally.name} engineers repair your ${builtName(k)}: it lasts 2 more launches!`);
         } else { game.budget += 100; notes.push(`${ally.name} sends a gift of ${game.me.money(100)}!`); }
       }
     }
@@ -1269,6 +1352,7 @@ document.getElementById('endTurn').addEventListener('click', () => {
   }
   const hungry = game.crew.filter(isHungry).map((c) => c.name);
   const allyNotes = seasonForAllies();
+  const researchNote = seasonForResearch();
   renderTopBar();
   showDialog('SPACE NEWS',
     `<p class="sky">${dateText()}</p>` +
@@ -1276,6 +1360,7 @@ document.getElementById('endTurn').addEventListener('click', () => {
     `<p class="green">Your government gives you ${game.me.money(game.me.income)} for the new season.</p>` +
     (spoiled ? `<p class="red">${spoiled} meal${spoiled === 1 ? '' : 's'} went off and had to be thrown away.</p>` : '') +
     (hungry.length ? `<p class="red">Hungry and unhappy: ${hungry.join(', ')}. Feed them at the Canteen!</p>` : '') +
+    (researchNote ? `<p class="gold">${researchNote}</p>` : '') +
     allyNotes.map((n) => `<p class="sky">${n}</p>`).join(''),
     [{ label: 'CONTINUE', onClick: hideDialog }]);
 });
@@ -1309,6 +1394,8 @@ function loop(now) {
     QuickChef.draw();
   } else if (mode === 'hangar') {
     drawHangar();
+  } else if (mode === 'lab') {
+    drawLab();
   } else {
     updateStars(dt, false);
     if (mode === 'base') RoomCrew.update(dt);

@@ -1,5 +1,5 @@
 // roomcrew.js: your crew walking around the main room.
-// They wander about, blink, sometimes fart (oops), and stop to chat.
+// They wander about, blink, and stop to chat.
 // When two of them are chatting, click the speech bubble to join in.
 // What you say changes how they feel about you.
 
@@ -127,13 +127,6 @@ const RoomCrew = (function () {
       }
     }
 
-    // Now and then, someone farts
-    fartTimer -= dt;
-    if (fartTimer <= 0) {
-      const free = people.filter((p) => !p.meeting);
-      if (free.length) free[Math.floor(Math.random() * free.length)].fart = 1.6;
-      fartTimer = rand(10, 22);
-    }
 
     // Now and then, two crew members meet up for a chat
     if (!chat) {
@@ -199,7 +192,6 @@ const RoomCrew = (function () {
       // they glide along the floor: no bouncing and no leg movement
       const blink = (t + i * 0.9) % 3.4 > 3.25;
       Sprites.drawPerson(ctx, crewLook(p.c), Math.round(p.x), FLOOR, SCALE, { blink });
-      if (p.fart > 0) Sprites.drawFart(ctx, Math.round(p.x) - 2, FLOOR + 22, 1.6 - p.fart, SCALE);
     });
     if (chat && chat.stage === 'talk') {
       const mid = Math.round((chat.a.x + chat.b.x) / 2);

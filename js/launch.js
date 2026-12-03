@@ -89,7 +89,7 @@ const Launch = (function () {
     options = opts;
     stage = 'ready';
     x = 80; alt = 0; hull = HULL_MAX; hitFlash = 0;
-    fuel = 55 + opts.liftoff * 0.45;
+    fuel = Math.min(100, 55 + opts.liftoff * 0.45 + (opts.fuelBonus || 0));   // a better engine gives more fuel
     steerSpeed = 40 + opts.guidance * 0.4;
     leakEvery = 0.9 + opts.tank / 100 * 2.2;      // weak tank: leaks come thick and fast
     leakTimer = leakEvery;

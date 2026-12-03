@@ -312,7 +312,7 @@ const Sprites = (function () {
   // Both work the same in the game, but they look different.
   // USA: a slim single rocket, white with black roll-pattern checks.
   // Soviet Union: a core rocket with strap-on boosters that flare at the bottom.
-  // "built" says which parts to fill in, e.g. { engine: true }.
+  // "built" says which parts to fill in, e.g. { engine: true }, or their Mk (1, 2 or 3).
   function drawRocket(c, country, x, y, built = {}, size = 1) {
     const px = (dx, dy, w, h, color) => { c.fillStyle = color; c.fillRect(x + dx * size, y + dy * size, w * size, h * size); };
     const ghost = (dx, dy, w, h) => {      // dashed outline for parts not built yet
@@ -359,6 +359,20 @@ const Sprites = (function () {
       }
       if (built.engine) { px(8, 56, 12, 2, '#4a4f72'); px(7, 58, 14, 4, '#8a8fb0'); px(6, 62, 16, 1, '#4a4f72'); }
       else ghost(7, 56, 14, 7);
+    }
+    // Researched parts look cooler: Mk2 gets sky-blue trim, Mk3 gets gold
+    const trim = (mk) => (mk >= 3 ? '#ffd166' : '#4da3ff');
+    const usa = country === 'usa';
+    if (built.guidance >= 2) {                // an aerial on the guidance section
+      const gx = usa ? 19 : 20;
+      px(gx, 6, 1, 7, '#c9cde0'); px(gx - 1, 5, 3, 1, trim(built.guidance));
+      px(usa ? 6 : 9, usa ? 21 : 19, usa ? 12 : 10, 1, trim(built.guidance));
+    }
+    if (built.tank >= 2) {                    // bands around the tank
+      for (const dy of usa ? [26, 50] : [24, 52]) px(usa ? 5 : 9, dy, usa ? 14 : 10, 2, trim(built.tank));
+    }
+    if (built.engine >= 2) {                  // a shiny nozzle ring
+      px(usa ? 5 : 7, usa ? 57 : 59, 14, 2, trim(built.engine));
     }
   }
 
