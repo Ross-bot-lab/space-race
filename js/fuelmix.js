@@ -59,6 +59,7 @@ const FuelMix = (function () {
 
   function begin() {
     hideDialog();
+    document.getElementById('hudTitle').textContent = 'ENGINE TEST: FUEL MIX';
     running = true;
     time = 0;
     needle = 4;

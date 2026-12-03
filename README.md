@@ -11,9 +11,9 @@ Open `index.html` in any web browser (double-click it).
 
 - **Country picker**: lead the USA or the Soviet Union. Each side has different money and materials.
 - **Space centre**: the home screen. Click a building to go inside.
-  - **Workshop**: build your Mk1 engine. Building it starts the Fuel Mix mini game.
+  - **Workshop**: build your Mk1 engine (Fuel Mix mini game) and guidance computer (Wire the Brain mini game).
   - **Supply Depot**: collect metal, fuel and electronics.
-  - **Arcade**: replay Fuel Mix for fun.
+  - **Arcade**: replay the mini games for fun.
 - **Top bar**: season and year, budget, action points, materials, and the race to Mars.
 - **End turn**: a new season, more money, and news about your rival.
 
@@ -23,4 +23,5 @@ Open `index.html` in any web browser (double-click it).
 - `style.css`: colours and layout
 - `js/space.js`: shared drawing tools (stars, nebula, sprites)
 - `js/fuelmix.js`: the Fuel Mix mini game
+- `js/wirebrain.js`: the Wire the Brain mini game
 - `js/main.js`: the main game (countries, space centre, turns)

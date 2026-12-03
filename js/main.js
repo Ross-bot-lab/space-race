@@ -28,7 +28,6 @@ const COUNTRIES = {
 };
 
 const ACTION_POINTS = 4;                // action points you get each turn
-const ENGINE_COST = { money: 150, metal: 3, fuel: 2, electronics: 1 };
 const SEASONS = ['SPRING', 'SUMMER', 'AUTUMN', 'WINTER'];
 const MATERIAL_NAMES = { metal: 'METAL', fuel: 'FUEL', electronics: 'ELECTRONICS' };
 
@@ -56,7 +55,7 @@ function newGame(countryKey) {
     budget: me.startBudget,
     ap: ACTION_POINTS,
     materials: { ...me.startMaterials },
-    engine: null,                       // your best engine, once built
+    parts: {},                          // the ship parts you've built, e.g. parts.engine
     progress: 0,                        // your progress to Mars, 0 to 100
     rivalProgress: 0,                   // your rival's progress to Mars
     newsIndex: 0,
@@ -103,7 +102,7 @@ function setMode(newMode) {
   document.getElementById('topbar').hidden = mode === 'pick';
   document.getElementById('baseBar').hidden = !inBase;
   document.getElementById('hotspots').hidden = !inBase;
-  document.getElementById('hud').hidden = mode !== 'fuelmix';
+  document.getElementById('hud').hidden = mode !== 'fuelmix' && mode !== 'wire';
   document.getElementById('controls').hidden = mode !== 'fuelmix';
   if (game) renderTopBar();
 }
@@ -139,7 +138,7 @@ function startGame(countryKey) {
     `<p>You lead the <span class="gold">${game.me.name}</span> space program.</p>` +
     `<p>Your rival is the <span class="red">${game.rival.name}</span>.</p>` +
     '<p class="sky">Each season you get 4 actions. Visit the Supply Depot for materials, ' +
-    'then build your first engine at the Workshop bench.</p>',
+    'then build your rocket\'s engine and guidance computer at the Workshop bench.</p>',
     [{ label: "LET'S GO", onClick: hideDialog }]);
 }
 
@@ -275,12 +274,31 @@ function drawRoomFurniture() {
   ctx.fillRect(8, 82, 48, 1);
   ctx.fillRect(10, 83, 3, 12);
   ctx.fillRect(51, 83, 3, 12);
-  // the engine on the bench (grey if you haven't built one yet)
-  if (game && game.engine) {
-    drawSprite(ENGINE, ENGINE_COLORS, 24, 65, 1);
+  // the engine on the bench (an empty stand if you haven't built one yet)
+  if (game && game.parts.engine) {
+    drawSprite(ENGINE, ENGINE_COLORS, 14, 65, 1);
   } else {
-    ctx.fillStyle = '#3a4560';             // an empty stand
-    ctx.fillRect(26, 74, 12, 4);
+    ctx.fillStyle = '#3a4560';
+    ctx.fillRect(16, 74, 12, 4);
+  }
+  // the guidance computer: a box with blinking lights
+  if (game && game.parts.guidance) {
+    ctx.fillStyle = '#0b0f1a';
+    ctx.fillRect(36, 68, 16, 10);
+    ctx.fillStyle = '#4a5470';
+    ctx.fillRect(37, 69, 14, 9);
+    const blink = Math.floor(performance.now() / 400) % 3;
+    ctx.fillStyle = blink === 0 ? '#3ddc84' : '#1f5c3d';
+    ctx.fillRect(39, 71, 2, 2);
+    ctx.fillStyle = blink === 1 ? '#ffd166' : '#6b5520';
+    ctx.fillRect(43, 71, 2, 2);
+    ctx.fillStyle = blink === 2 ? '#9be7ff' : '#2a5a6b';
+    ctx.fillRect(47, 71, 2, 2);
+    ctx.fillStyle = '#16402f';
+    ctx.fillRect(39, 75, 10, 1);
+  } else {
+    ctx.fillStyle = '#3a4560';
+    ctx.fillRect(38, 74, 12, 4);
   }
 
   // ---- Supply depot: a desk with stacked crates and a clipboard ----
@@ -360,50 +378,71 @@ function costLine(have, need, text) {
   return `<span class="${have >= need ? 'green' : 'red'}">${text}</span>`;
 }
 
-function openWorkshop() {
-  const c = ENGINE_COST;
-  const engineText = game.engine
-    ? `<p>Your engine: <span class="gold">MK1, quality ${game.engine.quality}%</span>, ` +
-      `lasts about ${game.engine.launches} launches.</p>`
-    : '<p>You have no engine yet.</p>';
-  const canBuild = game.ap >= 1 && game.budget >= c.money && hasMaterials(c);
-  showDialog('WORKSHOP',
-    engineText +
-    '<p>Building an engine is a big moment: you test it with <span class="sky">FUEL MIX</span>. ' +
-    'A better score means a longer-lasting engine and more funding.</p>' +
-    '<p>Cost: ' + [
-      costLine(game.ap, 1, '1 ACTION'),
-      costLine(game.budget, c.money, game.me.money(c.money)),
-      costLine(game.materials.metal, c.metal, c.metal + ' METAL'),
-      costLine(game.materials.fuel, c.fuel, c.fuel + ' FUEL'),
-      costLine(game.materials.electronics, c.electronics, c.electronics + ' ELECTRONICS'),
-    ].join(', ') + '</p>',
-    [
-      { label: game.engine ? 'BUILD NEW ENGINE' : 'BUILD ENGINE MK1', disabled: !canBuild, onClick: buildEngine },
-      { label: 'LEAVE', onClick: hideDialog },
-    ]);
+// The parts you can build in the workshop. Each one has its own mini game.
+// "mode" is the screen the mini game uses; "game" is the mini game itself.
+const PARTS = {
+  engine: {
+    name: 'ENGINE MK1', gameName: 'FUEL MIX', mode: 'fuelmix', game: FuelMix,
+    cost: { money: 150, metal: 3, fuel: 2, electronics: 1 },
+  },
+  guidance: {
+    name: 'GUIDANCE MK1', gameName: 'WIRE THE BRAIN', mode: 'wire', game: WireBrain,
+    cost: { money: 120, metal: 1, fuel: 0, electronics: 3 },
+  },
+};
+
+function canAfford(cost) {
+  return game.ap >= 1 && game.budget >= cost.money && hasMaterials(cost);
+}
+function costText(c) {
+  const bits = [costLine(game.ap, 1, '1 ACTION'), costLine(game.budget, c.money, game.me.money(c.money))];
+  for (const m of Object.keys(MATERIAL_NAMES)) {
+    if (c[m] > 0) bits.push(costLine(game.materials[m], c[m], c[m] + ' ' + MATERIAL_NAMES[m]));
+  }
+  return bits.join(', ');
 }
 
-function buildEngine() {
-  const c = ENGINE_COST;
+function openWorkshop() {
+  let html = '<p class="sky">Building a part is a big moment: you play its mini game, ' +
+    'and a better score means a longer-lasting part and more funding.</p>';
+  const buttons = [];
+  for (const key of Object.keys(PARTS)) {
+    const p = PARTS[key];
+    const built = game.parts[key];
+    html += `<p><span class="gold">${p.name}</span> (${p.gameName}): ` +
+      (built ? `quality ${built.quality}%, lasts about ${built.launches} launches.` : 'not built yet.') +
+      `<br>Cost: ${costText(p.cost)}</p>`;
+    buttons.push({
+      label: (built ? 'REBUILD ' : 'BUILD ') + p.name.split(' ')[0],
+      disabled: !canAfford(p.cost),
+      onClick: () => buildPart(key),
+    });
+  }
+  buttons.push({ label: 'LEAVE', onClick: hideDialog });
+  showDialog('WORKSHOP', html, buttons);
+}
+
+function buildPart(key) {
+  const p = PARTS[key];
+  const c = p.cost;
   game.ap -= 1;
   game.budget -= c.money;
-  game.materials.metal -= c.metal;
-  game.materials.fuel -= c.fuel;
-  game.materials.electronics -= c.electronics;
-  setMode('fuelmix');
-  FuelMix.start({
-    title: 'BUILD ENGINE MK1',
+  for (const m of Object.keys(MATERIAL_NAMES)) game.materials[m] -= c[m];
+  setMode(p.mode);
+  p.game.start({
+    title: 'BUILD ' + p.name,
     onFinish: (quality) => {
       const launches = 1 + Math.floor(quality / 20);
       const bonus = quality * 2;                     // up to 200k extra funding
-      game.engine = { quality, launches };
+      game.parts[key] = { quality, launches };
       game.budget += bonus;
-      // Your ship only moves forward on the Mars bar, never back
-      game.progress = Math.max(game.progress, 1 + quality / 100 * 4);
-      let verdict = quality >= 80 ? 'Superb engine!' : quality >= 50 ? 'Solid engine.' : 'Rough engine. It may fail early!';
+      // Each part moves your ship along the Mars bar. It never moves back.
+      let total = 0;
+      for (const k of Object.keys(game.parts)) total += 1 + game.parts[k].quality / 100 * 4;
+      game.progress = Math.max(game.progress, total);
+      const verdict = quality >= 80 ? 'Superb work!' : quality >= 50 ? 'Solid work.' : 'Rough work. It may fail early!';
       setMode('base');
-      showDialog('ENGINE MK1 BUILT',
+      showDialog(p.name + ' BUILT',
         `<p>Quality <span class="gold">${quality}%</span>. ${verdict}</p>` +
         `<p>It should last about ${launches} launch${launches === 1 ? '' : 'es'}.</p>` +
         `<p class="green">Impressed leaders give you ${game.me.money(bonus)} extra funding.</p>`,
@@ -439,24 +478,27 @@ function collectMaterials() {
 }
 
 function openArcade() {
+  const buttons = Object.keys(PARTS).map((key) => ({
+    label: 'PLAY ' + PARTS[key].gameName,
+    onClick: () => playArcade(key),
+  }));
+  buttons.push({ label: 'LEAVE', onClick: hideDialog });
   showDialog('ARCADE',
     '<p>Replay mini games you have unlocked, just for fun.</p>' +
     '<p class="sky">Free to play. No actions used, no rewards.</p>',
-    [
-      { label: 'PLAY FUEL MIX', onClick: playArcadeFuelMix },
-      { label: 'LEAVE', onClick: hideDialog },
-    ]);
+    buttons);
 }
 
-function playArcadeFuelMix() {
-  setMode('fuelmix');
-  FuelMix.start({
-    title: 'ARCADE: FUEL MIX',
+function playArcade(key) {
+  const p = PARTS[key];
+  setMode(p.mode);
+  p.game.start({
+    title: 'ARCADE: ' + p.gameName,
     onFinish: (quality) => {
       setMode('base');
       showDialog('PRACTICE DONE',
         `<p>Your score: <span class="gold">${quality}%</span></p>`,
-        [{ label: 'PLAY AGAIN', onClick: playArcadeFuelMix }, { label: 'BACK TO BASE', onClick: hideDialog }]);
+        [{ label: 'PLAY AGAIN', onClick: () => playArcade(key) }, { label: 'BACK TO BASE', onClick: hideDialog }]);
     },
   });
 }
@@ -486,6 +528,9 @@ function loop(now) {
   if (mode === 'fuelmix') {
     FuelMix.update(dt);
     FuelMix.draw();
+  } else if (mode === 'wire') {
+    WireBrain.update(dt);
+    WireBrain.draw();
   } else {
     updateStars(dt, false);
     drawBase();
