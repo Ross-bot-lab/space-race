@@ -9,11 +9,18 @@ Open `index.html` in any web browser (double-click it).
 
 ## What's here so far
 
-- **Fuel Mix**: the first mini game. Keep the engine's fuel mix in the green zone
-  for 30 seconds to build your Mk1 engine. Your score sets how many launches it lasts.
+- **Country picker**: lead the USA or the Soviet Union. Each side has different money and materials.
+- **Space centre**: the home screen. Click a building to go inside.
+  - **Workshop**: build your Mk1 engine. Building it starts the Fuel Mix mini game.
+  - **Supply Depot**: collect metal, fuel and electronics.
+  - **Arcade**: replay Fuel Mix for fun.
+- **Top bar**: season and year, budget, action points, materials, and the race to Mars.
+- **End turn**: a new season, more money, and news about your rival.
 
 ## Files
 
 - `index.html`: the page skeleton
 - `style.css`: colours and layout
-- `game.js`: the game logic
+- `js/space.js`: shared drawing tools (stars, nebula, sprites)
+- `js/fuelmix.js`: the Fuel Mix mini game
+- `js/main.js`: the main game (countries, space centre, turns)

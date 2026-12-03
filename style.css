@@ -2,33 +2,132 @@
   style.css: the "look" of the page: colours, sizes and positions.
 */
 
+:root {
+  --space: #07041a;     /* deep space purple-black */
+  --panel: #0e082c;
+  --edge: #6a4cff;      /* purple borders */
+  --edge-dark: #3b2d7a;
+  --text: #e8e6ff;
+  --sky: #9be7ff;       /* light blue words */
+  --gold: #ffd166;      /* yellow highlights */
+  --green: #7dff9b;
+  --red: #ff6b6b;
+  --you: #3b6dff;       /* changed by the game to your country's colour */
+  --rival: #d7263d;     /* changed to your rival's colour */
+  color-scheme: dark;
+}
+
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
   min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #07041a;          /* deep space purple-black */
-  color: #e8e6ff;
+  background: var(--space);
+  color: var(--text);
   font-family: 'Press Start 2P', monospace;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 16px;
 }
 
+#app {
+  width: min(100%, 800px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: clamp(7px, 1.5vw, 12px);
+}
+
+/* ---------- Top bar ---------- */
+#topbar {
+  background: var(--panel);
+  border: 3px solid var(--edge-dark);
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#topbar .row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; }
+#date { color: var(--sky); }
+#budget { color: var(--gold); }
+#ap { color: var(--green); }
+#materials { color: var(--text); justify-content: flex-start; }
+#materials span b { color: var(--gold); font-weight: normal; }
+
+/* The race to Mars: rival colour fills from the left, your ship moves along it */
+#track {
+  position: relative;
+  height: 18px;
+  background: #1b1240;
+  border: 2px solid var(--edge);
+  border-radius: 3px;
+  overflow: hidden;
+}
+#rivalFill {
+  position: absolute; left: 0; top: 0; bottom: 0;
+  width: 0;
+  background: var(--rival);
+  opacity: 0.55;
+  transition: width 0.6s steps(8);
+}
+#ship {
+  position: absolute; top: 2px;
+  width: 20px; height: 10px;
+  left: 0;
+  transition: left 0.6s steps(8);
+  /* a tiny pixel rocket, drawn with an SVG made of squares */
+  background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 5' shape-rendering='crispEdges'%3E%3Crect x='0' y='2' width='2' height='1' fill='%23ffd166'/%3E%3Crect x='2' y='1' width='6' height='3' fill='%23e8e6ff'/%3E%3Crect x='8' y='2' width='2' height='1' fill='%23e8e6ff'/%3E%3Crect x='4' y='2' width='2' height='1' fill='%239be7ff'/%3E%3Crect x='2' y='0' width='2' height='1' fill='%23ff6b6b'/%3E%3Crect x='2' y='4' width='2' height='1' fill='%23ff6b6b'/%3E%3C/svg%3E");
+}
+#mars {
+  position: absolute; right: 4px; top: 50%;
+  transform: translateY(-50%);
+  color: #ff8c42;
+  font-size: 0.8em;
+}
+
+/* ---------- Game screen ---------- */
 #game {
   position: relative;
-  width: min(96vw, 800px);
+  width: 100%;
   aspect-ratio: 4 / 3;          /* same shape as the 160 x 120 canvas */
+  max-width: 100%;
 }
 
 /* The canvas is tiny (160 x 120) and stretched up.
-   "pixelated" keeps the pixels sharp instead of blurry: that's the 8-bit look. */
+   "pixelated" keeps the pixels sharp: that's the 8-bit look. */
 #screen {
   width: 100%;
   height: 100%;
+  display: block;
   image-rendering: pixelated;
-  border: 4px solid #3b2d7a;
+  border: 4px solid var(--edge-dark);
   border-radius: 6px;
+}
+
+/* Clickable buildings sit on top of the canvas */
+#hotspots { position: absolute; inset: 4px; }
+.hotspot {
+  position: absolute;
+  background: transparent;
+  border: 2px dashed transparent;
+  border-radius: 4px;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.hotspot:hover, .hotspot:focus-visible { border-color: var(--gold); outline: none; }
+.hotspot span {
+  background: rgba(7, 4, 26, 0.85);
+  color: var(--gold);
+  padding: 3px 5px;
+  margin-bottom: -1.4em;
+  font-size: 0.85em;
+  white-space: nowrap;
 }
 
 #hud {
@@ -36,54 +135,72 @@ body {
   inset: 0;
   pointer-events: none;
   padding: 14px 18px;
-  font-size: clamp(8px, 1.6vw, 13px);
 }
-#title   { color: #9be7ff; }
-#timer   { position: absolute; top: 14px; right: 18px; color: #ffd166; }
-#quality { position: absolute; bottom: 14px; left: 18px; color: #7dff9b; }
+#hudTitle { color: var(--sky); }
+#timer   { position: absolute; top: 14px; right: 18px; color: var(--gold); }
+#quality { position: absolute; bottom: 14px; left: 18px; color: var(--green); }
 
-#panel {
+/* ---------- Pop-up box ---------- */
+#dialog {
   position: absolute;
-  inset: 12% 14%;
-  background: rgba(14, 8, 44, 0.92);
-  border: 4px solid #6a4cff;
+  inset: 8% 8%;
+  background: rgba(14, 8, 44, 0.95);
+  border: 4px solid var(--edge);
   border-radius: 6px;
-  padding: 16px;
+  padding: 14px;
   text-align: center;
-  font-size: clamp(8px, 1.5vw, 12px);
-  line-height: 1.8;
+  line-height: 1.9;
   display: flex;
   flex-direction: column;
   justify-content: center;
+  gap: 8px;
+  overflow-y: auto;
 }
-#panel h1 { color: #ffd166; font-size: clamp(14px, 3vw, 24px); margin: 0 0 8px; }
-#panel.hidden { display: none; }
-.green { color: #7dff9b; }
-#result { color: #9be7ff; min-height: 1.8em; }
+#dialog[hidden] { display: none; }
+#dTitle { color: var(--gold); font-size: 1.6em; margin: 0; line-height: 1.4; }
+#dBody p { margin: 0 0 6px; }
+#dButtons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 6px; }
+.green { color: var(--green); }
+.red { color: var(--red); }
+.sky { color: var(--sky); }
+.gold { color: var(--gold); }
 
+/* Flags on the country picker, drawn with CSS */
+.flag { display: inline-block; width: 3.6em; height: 2.2em; vertical-align: middle; margin-right: 8px; border: 2px solid #000; image-rendering: pixelated; }
+.flag.usa {
+  background:
+    linear-gradient(#2a3f9e, #2a3f9e) 0 0 / 45% 54% no-repeat,
+    repeating-linear-gradient(#c8102e 0 15.4%, #ffffff 15.4% 30.8%);
+}
+.flag.ussr { background: #cc0000; position: relative; }
+.flag.ussr::after { content: '\2605'; color: #ffd700; position: absolute; left: 4px; top: 1px; font-size: 0.9em; font-family: sans-serif; }
+
+/* ---------- Buttons ---------- */
 button {
   font-family: inherit;
-  font-size: clamp(9px, 1.6vw, 13px);
-  color: #07041a;
-  background: #ffd166;
+  font-size: 1em;
+  color: var(--space);
+  background: var(--gold);
   border: none;
   border-bottom: 4px solid #b8860b;
-  padding: 12px 16px;
+  padding: 10px 14px;
   cursor: pointer;
   border-radius: 4px;
+  line-height: 1.5;
 }
 button:active { transform: translateY(2px); border-bottom-width: 2px; }
+button:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+button:disabled { background: #555170; color: #aaa6c8; border-bottom-color: #34304a; cursor: not-allowed; }
+button.big { padding: 14px 18px; }
 
-#controls {
-  position: absolute;
-  left: 0; right: 0;
-  bottom: -64px;
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-}
-#controls button { flex: 1; background: #6a4cff; color: #fff; border-bottom-color: #3b2d7a; }
+#controls { display: flex; gap: 12px; }
+#controls[hidden] { display: none; }
+#controls button { flex: 1; background: var(--edge); color: #fff; border-bottom-color: var(--edge-dark); padding: 16px; }
 
-@media (max-width: 600px) {
-  body { align-items: flex-start; padding-top: 24px; }
+#baseBar { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+#baseBar[hidden] { display: none; }
+#hint { color: var(--sky); line-height: 1.6; }
+
+@media (prefers-reduced-motion: reduce) {
+  #rivalFill, #ship { transition: none; }
 }

@@ -2,47 +2,73 @@
 <!--
   index.html: the "skeleton" of the game page.
   The browser reads this file first. It loads the look (style.css)
-  and the brains (game.js).
+  and the brains (the files in the js folder).
 -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Space Race: Fuel Mix</title>
+  <title>Space Race</title>
   <!-- A free pixel-style font from Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main id="game">
-    <!-- The canvas is where we draw the stars, the engine and the flame -->
-    <canvas id="screen" width="160" height="120"></canvas>
+  <div id="app">
+    <!-- Top bar: date, money, action points, materials and the race to Mars -->
+    <header id="topbar" hidden>
+      <div class="row">
+        <span id="date"></span>
+        <span id="budget"></span>
+        <span id="ap"></span>
+      </div>
+      <div class="row" id="materials"></div>
+      <div id="track" title="Race to Mars">
+        <div id="rivalFill"></div>
+        <div id="ship"></div>
+        <span id="mars">MARS</span>
+      </div>
+    </header>
 
-    <!-- The words on top of the picture (heads-up display) -->
-    <div id="hud">
-      <div id="title">ENGINE TEST: FUEL MIX</div>
-      <div id="timer">30</div>
-      <div id="quality">MIX 0%</div>
-    </div>
+    <main id="game">
+      <!-- The canvas is where we draw the pixel art -->
+      <canvas id="screen" width="160" height="120"></canvas>
 
-    <!-- Start and results screen -->
-    <div id="panel">
-      <h1>FUEL MIX</h1>
-      <p>Keep the needle in the <span class="green">GREEN</span> zone.</p>
-      <p>Tap or hold <b>A</b> / <b>FUEL</b> to step left.<br>
-         Tap or hold <b>D</b> / <b>OXYGEN</b> to step right.</p>
-      <p id="result"></p>
-      <button id="start">START TEST</button>
-    </div>
+      <!-- Clickable buildings on the space centre screen -->
+      <div id="hotspots"></div>
 
-    <!-- Big buttons for touch screens (phones and tablets) -->
-    <div id="controls">
+      <!-- Words shown during the Fuel Mix mini game -->
+      <div id="hud" hidden>
+        <div id="hudTitle">ENGINE TEST: FUEL MIX</div>
+        <div id="timer">30</div>
+        <div id="quality">MIX 0%</div>
+      </div>
+
+      <!-- One pop-up box we reuse for every message and room -->
+      <div id="dialog" hidden>
+        <h1 id="dTitle"></h1>
+        <div id="dBody"></div>
+        <div id="dButtons"></div>
+      </div>
+    </main>
+
+    <!-- Big buttons for Fuel Mix on touch screens -->
+    <div id="controls" hidden>
       <button id="fuelBtn">&#9664; FUEL</button>
       <button id="oxyBtn">OXYGEN &#9654;</button>
     </div>
-  </main>
 
-  <script src="game.js"></script>
+    <!-- Bottom bar on the space centre screen -->
+    <div id="baseBar" hidden>
+      <span id="hint">Click a building to go inside.</span>
+      <button id="endTurn">END TURN</button>
+    </div>
+  </div>
+
+  <!-- The game code, split into three files. Order matters! -->
+  <script src="js/space.js"></script>
+  <script src="js/fuelmix.js"></script>
+  <script src="js/main.js"></script>
 </body>
 </html>
