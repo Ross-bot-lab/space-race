@@ -63,9 +63,13 @@ function newGame(countryKey) {
     crew: makeCrew(countryKey),         // your six crew members
     food: [],                           // meals ready to eat
     satellites: 0,                      // satellites you have put in orbit
+    allies: makeAllies(),               // friendly countries and how much they like you
+    done: {},                           // achievements you have unlocked
+    stats: { collected: 0, meals: 0 },  // running totals for achievements
   };
   document.documentElement.style.setProperty('--you', me.color);
   document.documentElement.style.setProperty('--rival', game.rival.color);
+  newAllyMessage();                     // a friendly country calls on day one
 }
 
 // ---------- 3. Small helpers ----------
@@ -106,7 +110,8 @@ function setMode(newMode) {
   document.getElementById('topbar').hidden = mode === 'pick';
   document.getElementById('baseBar').hidden = !inBase;
   document.getElementById('hotspots').hidden = !inBase;
-  document.getElementById('hud').hidden = !['fuelmix', 'wire', 'chef', 'seam', 'flight', 'supply'].includes(mode);
+  document.getElementById('hud').hidden = !['fuelmix', 'wire', 'chef', 'seam', 'flight', 'supply', 'favour'].includes(mode);
+  document.getElementById('radioControls').hidden = mode !== 'favour';
   document.getElementById('driveControls').hidden = mode !== 'supply';
   document.getElementById('flightControls').hidden = mode !== 'flight';
   document.getElementById('seamControls').hidden = mode !== 'seam';
@@ -167,7 +172,7 @@ function startTestGame(countryKey) {
   game.test = true;
   game.budget = 9000;
   game.materials = { metal: 30, fuel: 30, electronics: 30 };
-  for (const k of ['engine', 'guidance', 'tank']) game.parts[k] = { quality: 75, launches: 9 };
+  for (const k of ['engine', 'guidance', 'tank']) { game.parts[k] = { quality: 75, launches: 9 }; game.done['build_' + k] = true; }
   game.progress = 15;
   for (let i = 0; i < 6; i++) game.food.push({ made: 0 });
   setMode('base');
@@ -192,6 +197,8 @@ function startGame(countryKey) {
 // Only the stations you have are shown. More will appear as you progress.
 // x, y, w, h is the clickable area on the 160 x 120 canvas.
 const STATIONS = [
+  { id: 'embassy',  name: 'EMBASSY', x: 2, y: 8, w: 30, h: 37, open: openEmbassy },
+  { id: 'goals',    name: 'GOALS', x: 111, y: 8, w: 20, h: 28, open: openGoals },
   { id: 'workshop', name: 'WORKSHOP', x: 2, y: 46, w: 44, h: 50, open: openWorkshop },
   { id: 'depot',    name: 'SUPPLY DEPOT', x: 47, y: 56, w: 30, h: 40, open: openDepot },
   { id: 'canteen',  name: 'CANTEEN', x: 79, y: 50, w: 30, h: 46, open: openCanteen },
@@ -319,6 +326,21 @@ const WINDOW = { x: 34, y: 10, w: 70, h: 30 };
 
 function drawRoomFurniture() {
   const t = performance.now() / 1000;
+
+  // ---- Embassy: a world map under the flag, and the red telephone ----
+  ctx.fillStyle = '#1a1426'; ctx.fillRect(4, 30, 26, 14);
+  ctx.fillStyle = '#2a5a9e'; ctx.fillRect(5, 31, 24, 12);
+  ctx.fillStyle = '#3a8a4a';                  // little continents
+  ctx.fillRect(7, 33, 5, 3); ctx.fillRect(9, 36, 3, 4); ctx.fillRect(15, 32, 4, 3);
+  ctx.fillRect(16, 35, 3, 5); ctx.fillRect(21, 33, 6, 3); ctx.fillRect(24, 37, 3, 2);
+  const ringing = game && Object.values(game.allies).some((a) => a.message);
+  const shake = ringing && Math.floor(t * 8) % 2 ? 1 : 0;
+  ctx.fillStyle = '#1a1426'; ctx.fillRect(22 + shake, 40, 9, 5);
+  ctx.fillStyle = '#d7263d'; ctx.fillRect(23 + shake, 41, 7, 3);
+  ctx.fillRect(22 + shake, 39, 9, 1);
+  if (ringing && Math.floor(t * 2) % 2) {     // a little "ring!" sparkle
+    ctx.fillStyle = '#ffd166'; ctx.fillRect(32, 37, 1, 2); ctx.fillRect(20, 37, 1, 2);
+  }
 
   // ---- Workshop: tools on the wall, a bench, the parts you've built ----
   drawSprite(SPANNER, TOOL_COLORS, 9, 51, 1);
@@ -603,6 +625,7 @@ function buildPart(key, worker = crewMember('engineer'), skill = 3) {
       const launches = 1 + Math.floor(quality / 20);
       const bonus = quality * 2;                     // up to 200k extra funding
       game.parts[key] = { quality, launches };
+      game.done['build_' + key] = true;
       game.budget += bonus;
       // Each part moves your ship along the Mars bar. It never moves back.
       let total = 0;
@@ -651,6 +674,7 @@ function startSupplyRun(driver, skill) {
     onFinish: (got) => {
       for (const c of drivers) work(c.role, 15);
       for (const m of Object.keys(MATERIAL_NAMES)) game.materials[m] += got[m];
+      game.stats.collected += got.metal + got.fuel + got.electronics;
       setMode('base');
       const total = got.metal + got.fuel + got.electronics;
       showDialog('MATERIALS COLLECTED',
@@ -793,6 +817,7 @@ function cookMeals() {
     onFinish: (meals) => {
       work('chef', 20);
       for (let i = 0; i < meals; i++) game.food.push({ made: game.turn });
+      game.stats.meals += meals;
       setMode('base');
       showDialog('MEALS COOKED',
         `<p>${chef.name} cooked <span class="gold">${meals}</span> meal${meals === 1 ? '' : 's'}.</p>` +
@@ -849,10 +874,10 @@ function openHangar() {
     const pos = crewPosition(i);
     const btn = document.createElement('button');
     btn.className = 'crewSpot';
-    btn.style.left = ((pos.x - 2) / W * 100) + '%';
-    btn.style.top = ((pos.y - 6) / H * 100) + '%';
-    btn.style.width = (16 / W * 100) + '%';
-    btn.style.height = (27 / H * 100) + '%';
+    btn.style.left = ((pos.x) / W * 100) + '%';
+    btn.style.top = ((pos.y - 4) / H * 100) + '%';
+    btn.style.width = (24 / W * 100) + '%';
+    btn.style.height = (44 / H * 100) + '%';
     btn.innerHTML = `<span>${c.name.replace('DR ', '').split(' ')[0]}</span>`;
     btn.setAttribute('aria-label', 'About ' + c.name);
     btn.addEventListener('click', () => { if (dialog.hidden) showCrewCard(c); });
@@ -862,7 +887,7 @@ function openHangar() {
 
 // Where each crew member stands in the hangar picture
 function crewPosition(i) {
-  return { x: 98 + (i % 3) * 20, y: i < 3 ? 46 : 76 };
+  return { x: 87 + (i % 3) * 24, y: i < 3 ? 14 : 58 };
 }
 
 // The card that pops up when you click a crew member
@@ -989,11 +1014,11 @@ function drawHangar() {
   game.crew.forEach((c, i) => {
     const { x: px, y: py } = crewPosition(i);
     const blink = (t + i * 0.7) % 3.2 > 3.05;
-    Sprites.drawPerson(ctx, crewLook(c), px, py + (isHungry(c) ? 1 : 0), 1, { blink });   // hungry crew droop a little
+    Sprites.drawPerson(ctx, crewLook(c), px, py + (isHungry(c) ? 2 : 0), 2, { blink });   // hungry crew droop a little
     ctx.fillStyle = '#0b0f1a';
-    ctx.fillRect(px + 1, py - 4, 10, 2);
+    ctx.fillRect(px + 2, py - 3, 20, 2);
     ctx.fillStyle = isHungry(c) ? '#d7263d' : '#3ddc84';
-    ctx.fillRect(px + 1, py - 4, Math.round(c.full / 10), 2);
+    ctx.fillRect(px + 2, py - 3, Math.round(c.full / 5), 2);
   });
 }
 
@@ -1038,6 +1063,192 @@ document.getElementById('restartBtn').addEventListener('click', () => {
     ]);
 });
 
+// ---------- 7d. Goals: click the Mars poster to see what you've done and what's next ----------
+// "bar" goals move your rocket along the Mars bar at the top.
+const GOALS = [
+  { text: 'Build the ENGINE in the Workshop', bar: true, done: () => game.done.build_engine },
+  { text: 'Build the GUIDANCE COMPUTER in the Workshop', bar: true, done: () => game.done.build_guidance },
+  { text: 'Build the FUEL TANK in the Workshop', bar: true, done: () => game.done.build_tank },
+  { text: 'Launch your first satellite from the Hangar', bar: true, done: () => game.satellites > 0 },
+  { text: 'Make a good friend at the Embassy (friendship 60+)', done: () => game.done.goodFriend },
+  { text: 'Collect 20 materials on supply runs', count: () => game.stats.collected, of: 20 },
+  { text: 'Cook 10 meals in the Canteen', count: () => game.stats.meals, of: 10 },
+];
+const FUTURE_GOALS = ['Research Mk2 parts in the Research Lab', 'Send a person into space', 'Land on the Moon', 'Build a base on Mars and bring the crew home'];
+
+function openGoals() {
+  const isDone = (g) => (g.count ? g.count() >= g.of : !!g.done());
+  const next = GOALS.find((g) => !isDone(g) && g.bar) || GOALS.find((g) => !isDone(g));
+  const rows = GOALS.map((g) => {
+    const ok = isDone(g);
+    const count = g.count ? ` (${Math.min(g.count(), g.of)}/${g.of})` : '';
+    return `<p class="${ok ? 'green' : ''}" style="text-align:left">${ok ? '&#10003;' : '&#9744;'} ${g.text}${count}` +
+      (g.bar ? ' <span class="gold">&#9733;</span>' : '') + '</p>';
+  }).join('');
+  showDialog('GOALS: THE ROAD TO MARS',
+    `<p class="sky">You are ${Math.round(game.progress)}% of the way to Mars.</p>` +
+    (next ? `<p class="gold">NEXT STEP: ${next.text}</p>` : '<p class="green">All goals done for now!</p>') +
+    rows +
+    '<p class="sky" style="text-align:left">&#9733; = moves your rocket along the Mars bar</p>' +
+    '<p style="text-align:left;opacity:0.6">Coming later: ' + FUTURE_GOALS.join(', ') + '.</p>',
+    [{ label: 'CLOSE', onClick: hideDialog }]);
+}
+
+// ---------- 7c. The Embassy: friends around the world ----------
+// Each country has a friendship level from 0 to 100. Every season one of them
+// sends you a message. Reply kindly and friendship goes up; be rude and it drops.
+// Countries you ignore slowly forget about you. Very good friends send gifts.
+const ALLY_LIST = [
+  { key: 'uk',     name: 'THE UK',  flag: ['#2a3f9e', '#ffffff', '#c8102e'] },
+  { key: 'france', name: 'FRANCE',  flag: ['#2a3f9e', '#ffffff', '#c8102e'] },
+  { key: 'india',  name: 'INDIA',   flag: ['#ff9933', '#ffffff', '#138808'] },
+  { key: 'japan',  name: 'JAPAN',   flag: ['#ffffff', '#bc002d', '#ffffff'] },
+];
+function makeAllies() {
+  const allies = {};
+  for (const a of ALLY_LIST) allies[a.key] = { name: a.name, friendship: 30, talked: false, message: null };
+  return allies;
+}
+function friendWord(f) {
+  return f >= 80 ? ['BEST FRIENDS', 'green'] : f >= 60 ? ['GOOD FRIENDS', 'green'] : f >= 35 ? ['FRIENDLY', 'gold'] :
+    f > 10 ? ['COOL', 'gold'] : f > 0 ? ['DISTANT', 'red'] : ['NO FRIENDSHIP', 'red'];
+}
+function changeFriendship(ally, amount) {
+  ally.friendship = Math.max(0, Math.min(100, ally.friendship + amount));
+  if (ally.friendship >= 60) game.done.goodFriend = true;
+}
+
+// Messages a country might send. {C} becomes the country's name.
+const ALLY_MESSAGES = [
+  { type: 'hello', text: 'Greetings from {C}! Our people are cheering for your space program.',
+    replies: ['Thank you, friends! We are proud to have you with us.', 'Thanks.', 'We do not need your cheering.'] },
+  { type: 'hello', text: '{C} sends congratulations on your hard work this season.',
+    replies: ['That means a lot. Let us work together!', 'Noted.', 'Mind your own business.'] },
+  { type: 'hello', text: 'Our scientists in {C} would love to visit your space centre one day.',
+    replies: ['You are always welcome here!', 'Maybe one day.', 'No visitors allowed.'] },
+  { type: 'trade', text: '{C} has spare {GIVE}. We will send you 3 {GIVE} for 2 of your {TAKE}.',
+    replies: ['Deal! Thank you, friends.', 'Not right now, thanks.', 'That is a terrible offer.'] },
+  { type: 'favour', text: '{C} needs a favour: please help us test our new radio link with your space centre.',
+    replies: ['Of course we will help!', 'Sorry, we are too busy.', 'Why should we help you?'] },
+  { type: 'favour', text: 'A favour, please! {C} wants to send a radio message to its scientists through your aerial.',
+    replies: ['Happy to help, friends!', 'Maybe next time.', 'Use your own aerial.'] },
+];
+const REPLY_CHANGE = [10, 0, -15];
+
+// Pick a new message for one country (called at the end of each season)
+function newAllyMessage() {
+  const free = Object.values(game.allies).filter((a) => !a.message);
+  if (!free.length) return null;
+  const ally = free[Math.floor(Math.random() * free.length)];
+  const m = ALLY_MESSAGES[Math.floor(Math.random() * ALLY_MESSAGES.length)];
+  const mats = Object.keys(MATERIAL_NAMES);
+  const give = mats[Math.floor(Math.random() * 3)];
+  const take = mats.filter((x) => x !== give)[Math.floor(Math.random() * 2)];
+  ally.message = { ...m, give, take,
+    text: m.text.replace('{C}', ally.name).replace(/{GIVE}/g, MATERIAL_NAMES[give]).replace('{TAKE}', MATERIAL_NAMES[take]) };
+  return ally;
+}
+
+function openEmbassy() {
+  const rows = Object.values(game.allies).map((a) => {
+    const [word, color] = friendWord(a.friendship);
+    return `<div class="allyRow"><span>${a.name}${a.message ? ' <span class="gold">&#9993;</span>' : ''}</span>` +
+      `<span class="bar"><i style="width:${a.friendship}%;background:var(--${color === 'gold' ? 'gold' : color})"></i></span>` +
+      `<span class="${color}">${word}</span></div>`;
+  }).join('');
+  const waiting = Object.values(game.allies).filter((a) => a.message);
+  showDialog('EMBASSY',
+    '<p class="sky">Friends around the world can trade with you and send gifts. Keep them happy!</p>' + rows +
+    (waiting.length ? `<p class="gold">The red telephone is ringing! ${waiting.length} message${waiting.length > 1 ? 's' : ''} waiting.</p>` :
+      '<p>No messages right now. New ones arrive each season.</p>'),
+    waiting.map((a) => ({ label: 'ANSWER ' + a.name.replace('THE ', ''), onClick: () => readAllyMessage(a) }))
+      .concat([{ label: 'LEAVE', onClick: hideDialog }]));
+}
+
+function readAllyMessage(ally) {
+  const m = ally.message;
+  let extra = '';
+  if (m.type === 'trade') {
+    const canPay = game.materials[m.take] >= 2;
+    extra = `<p>You have ${game.materials[m.take]} ${MATERIAL_NAMES[m.take]}.</p>` +
+      (canPay ? '' : '<p class="red">You do not have enough to trade right now.</p>');
+  }
+  if (m.type === 'favour') extra = '<p class="sky">If you agree, you will play the Favour mini game: Radio Signal.</p>';
+  showDialog('MESSAGE FROM ' + ally.name,
+    `<p>"${m.text}"</p>` + extra + '<p class="gold">What do you say?</p>',
+    m.replies.map((text, i) => ({
+      label: text,
+      disabled: m.type === 'trade' && i === 0 && game.materials[m.take] < 2,
+      onClick: () => answerAlly(ally, i),
+    })));
+}
+
+function answerAlly(ally, i) {
+  const m = ally.message;
+  ally.message = null;
+  ally.talked = true;
+  if (m.type === 'favour' && i === 0) {           // you agreed to help: play the Favour game
+    setMode('favour');
+    Favour.start({
+      title: 'FAVOUR FOR ' + ally.name, country: ally.name,
+      onFinish: (score) => {
+        const gain = 5 + Math.round(score / 100 * 20);       // 5 to 25 friendship
+        changeFriendship(ally, gain);
+        const reward = Math.round(score / 100 * 3);          // up to 3 of each material
+        for (const k of Object.keys(MATERIAL_NAMES)) game.materials[k] += reward;
+        setMode('base');
+        showDialog('FAVOUR DONE',
+          `<p>Radio signal: <span class="gold">${score}%</span></p>` +
+          `<p class="green">${ally.name} is grateful! Friendship +${gain}.</p>` +
+          (reward ? `<p class="green">They send ${reward} of each material as thanks.</p>` : '<p>The signal was weak, but they thank you for trying.</p>'),
+          [{ label: 'OK', onClick: hideDialog }]);
+      },
+    });
+    return;
+  }
+  if (m.type === 'trade' && i === 0) {
+    game.materials[m.take] -= 2;
+    game.materials[m.give] += 3;
+  }
+  changeFriendship(ally, REPLY_CHANGE[i]);
+  renderTopBar();
+  const reactions = [
+    `<p class="green">${ally.name} is delighted! Friendship goes up.</p>`,
+    `<p>${ally.name} nods politely. Nothing changes.</p>`,
+    `<p class="red">${ally.name} is offended! Friendship goes down.</p>`,
+  ];
+  showDialog(ally.name,
+    reactions[i] + (m.type === 'trade' && i === 0 ? `<p class="gold">Trade done: -2 ${MATERIAL_NAMES[m.take]}, +3 ${MATERIAL_NAMES[m.give]}.</p>` : ''),
+    [{ label: 'BACK TO EMBASSY', onClick: openEmbassy }, { label: 'LEAVE', onClick: hideDialog }]);
+}
+
+// At the end of each season: ignored friends drift away, best friends send gifts, a new message arrives
+function seasonForAllies() {
+  const notes = [];
+  for (const ally of Object.values(game.allies)) {
+    if (!ally.talked) changeFriendship(ally, -4);
+    ally.talked = false;
+    if (ally.friendship >= 70 && Math.random() < 0.35) {
+      const roll = Math.random();
+      if (roll < 0.4) { game.budget += 100; notes.push(`${ally.name} sends a gift of ${game.me.money(100)}!`); }
+      else if (roll < 0.8) {
+        for (const k of Object.keys(MATERIAL_NAMES)) game.materials[k] += 2;
+        notes.push(`${ally.name} sends 2 of each material as a gift!`);
+      } else {
+        const parts = Object.keys(game.parts);
+        if (parts.length) {
+          const k = parts[Math.floor(Math.random() * parts.length)];
+          game.parts[k].launches += 2;
+          notes.push(`${ally.name} engineers repair your ${PARTS[k].name}: it lasts 2 more launches!`);
+        } else { game.budget += 100; notes.push(`${ally.name} sends a gift of ${game.me.money(100)}!`); }
+      }
+    }
+  }
+  const caller = newAllyMessage();
+  if (caller) notes.push(`The red telephone rings: a message from ${caller.name}. Visit the Embassy!`);
+  return notes;
+}
+
 // ---------- 8. Ending a turn ----------
 document.getElementById('endTurn').addEventListener('click', () => {
   if (!dialog.hidden || mode !== 'base') return;
@@ -1057,13 +1268,15 @@ document.getElementById('endTurn').addEventListener('click', () => {
     if (isHungry(c)) c.mood = Math.max(0, c.mood - 20);
   }
   const hungry = game.crew.filter(isHungry).map((c) => c.name);
+  const allyNotes = seasonForAllies();
   renderTopBar();
   showDialog('SPACE NEWS',
     `<p class="sky">${dateText()}</p>` +
     `<p>"${news}"</p>` +
     `<p class="green">Your government gives you ${game.me.money(game.me.income)} for the new season.</p>` +
     (spoiled ? `<p class="red">${spoiled} meal${spoiled === 1 ? '' : 's'} went off and had to be thrown away.</p>` : '') +
-    (hungry.length ? `<p class="red">Hungry and unhappy: ${hungry.join(', ')}. Feed them at the Canteen!</p>` : ''),
+    (hungry.length ? `<p class="red">Hungry and unhappy: ${hungry.join(', ')}. Feed them at the Canteen!</p>` : '') +
+    allyNotes.map((n) => `<p class="sky">${n}</p>`).join(''),
     [{ label: 'CONTINUE', onClick: hideDialog }]);
 });
 
@@ -1078,6 +1291,9 @@ function loop(now) {
   } else if (mode === 'wire') {
     WireBrain.update(dt);
     WireBrain.draw();
+  } else if (mode === 'favour') {
+    Favour.update(dt);
+    Favour.draw();
   } else if (mode === 'supply') {
     SupplyRun.update(dt);
     SupplyRun.draw();

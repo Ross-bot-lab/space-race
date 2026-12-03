@@ -4,8 +4,9 @@
 // What you say changes how they feel about you.
 
 const RoomCrew = (function () {
-  const FLOOR = 99;          // top of a person standing on the floor
-  const MIN_X = 2, MAX_X = 146;
+  const SCALE = 2;           // crew are drawn twice as big as their sprite
+  const FLOOR = 79;          // top of a person standing on the floor
+  const MIN_X = 1, MAX_X = 135;
   const WALK_SPEED = 10;     // canvas pixels per second
   const CHAT_LENGTH = 9;     // seconds a chat lasts
 
@@ -96,7 +97,7 @@ const RoomCrew = (function () {
   function reset() {
     crewRef = game.crew;
     people = game.crew.map((c, i) => ({
-      c, x: 8 + i * 24, target: null, wait: rand(0, 3), fart: 0, meeting: false, ready: false,
+      c, x: 4 + i * 26, target: null, wait: rand(0, 3), fart: 0, meeting: false, ready: false,
     }));
     chat = null;
     chatBtn.hidden = true;
@@ -142,10 +143,10 @@ const RoomCrew = (function () {
       chat.stage = 'talk';
       chat.time = CHAT_LENGTH;
       const mid = (chat.a.x + chat.b.x) / 2;
-      chatBtn.style.left = ((mid - 8) / W * 100) + '%';
-      chatBtn.style.top = ((FLOOR - 14) / H * 100) + '%';
-      chatBtn.style.width = (16 / W * 100) + '%';
-      chatBtn.style.height = (13 / H * 100) + '%';
+      chatBtn.style.left = ((mid + 1) / W * 100) + '%';
+      chatBtn.style.top = ((FLOOR - 20) / H * 100) + '%';
+      chatBtn.style.width = (24 / W * 100) + '%';
+      chatBtn.style.height = (18 / H * 100) + '%';
     } else if (chat.stage === 'talk' && !chat.joined) {
       chat.time -= dt;
       if (chat.time <= 0) endChat();
@@ -155,10 +156,10 @@ const RoomCrew = (function () {
   function startChat() {
     const shuffled = [...people].sort(() => Math.random() - 0.5);
     const [a, b] = shuffled;
-    const mid = Math.min(Math.max((a.x + b.x) / 2, MIN_X + 7), MAX_X - 7);
+    const mid = Math.min(Math.max((a.x + b.x) / 2, MIN_X + 13), MAX_X - 13);
     const [left, right] = a.x < b.x ? [a, b] : [b, a];
-    left.target = mid - 7;
-    right.target = mid + 7;
+    left.target = mid - 13;
+    right.target = mid + 13;
     for (const p of [a, b]) { p.meeting = true; p.ready = false; p.fart = 0; }
     chat = { a, b, topic: null, stage: 'meet', time: 0, joined: false };
   }
@@ -197,12 +198,12 @@ const RoomCrew = (function () {
     people.forEach((p, i) => {
       // they glide along the floor: no bouncing and no leg movement
       const blink = (t + i * 0.9) % 3.4 > 3.25;
-      Sprites.drawPerson(ctx, crewLook(p.c), Math.round(p.x), FLOOR, 1, { blink });
-      if (p.fart > 0) Sprites.drawFart(ctx, Math.round(p.x) - 1, FLOOR + 11, 1.6 - p.fart);
+      Sprites.drawPerson(ctx, crewLook(p.c), Math.round(p.x), FLOOR, SCALE, { blink });
+      if (p.fart > 0) Sprites.drawFart(ctx, Math.round(p.x) - 2, FLOOR + 22, 1.6 - p.fart, SCALE);
     });
     if (chat && chat.stage === 'talk') {
       const mid = Math.round((chat.a.x + chat.b.x) / 2);
-      Sprites.drawChat(ctx, mid - 5, FLOOR - 11, t);
+      Sprites.drawChat(ctx, mid + 2, FLOOR - 18, t, SCALE);
       chatBtn.hidden = !dialog.hidden;
     }
   }

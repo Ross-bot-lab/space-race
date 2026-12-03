@@ -287,3 +287,12 @@ button.big { padding: 14px 18px; }
 #driveControls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 #driveControls[hidden] { display: none; }
 #driveControls button { padding: 16px 4px; background: var(--edge); color: #fff; border-bottom-color: var(--edge-dark); touch-action: none; user-select: none; }
+
+/* Favour: Radio Signal buttons */
+#radioControls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+#radioControls[hidden] { display: none; }
+#radioControls button { padding: 16px 4px; border-bottom-color: rgba(0,0,0,0.35); touch-action: none; }
+/* Embassy: friendship bars */
+.allyRow { display: grid; grid-template-columns: 7em 1fr auto; gap: 8px; align-items: center; text-align: left; margin-bottom: 6px; }
+.allyRow .bar { display: inline-block; height: 8px; background: #1b1240; border: 1px solid var(--edge); }
+.allyRow .bar i { display: block; height: 100%; }
