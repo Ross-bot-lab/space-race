@@ -217,6 +217,8 @@ button.big { padding: 14px 18px; }
 #controls[hidden] { display: none; }
 #controls button { flex: 1; background: var(--edge); color: #fff; border-bottom-color: var(--edge-dark); padding: 16px; }
 
+#seamControls { display: flex; }
+#seamControls button { flex: 1; background: var(--edge); color: #fff; border-bottom-color: var(--edge-dark); padding: 16px; touch-action: none; user-select: none; }
 #chefControls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 #chefControls button { padding: 14px 4px; border-bottom-color: rgba(0,0,0,0.35); }
 

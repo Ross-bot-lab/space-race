@@ -105,7 +105,8 @@ function setMode(newMode) {
   document.getElementById('topbar').hidden = mode === 'pick';
   document.getElementById('baseBar').hidden = !inBase;
   document.getElementById('hotspots').hidden = !inBase;
-  document.getElementById('hud').hidden = !['fuelmix', 'wire', 'chef'].includes(mode);
+  document.getElementById('hud').hidden = !['fuelmix', 'wire', 'chef', 'seam'].includes(mode);
+  document.getElementById('seamControls').hidden = mode !== 'seam';
   document.getElementById('controls').hidden = mode !== 'fuelmix';
   document.getElementById('chefControls').hidden = mode !== 'chef';
   document.getElementById('hangarPanel').hidden = mode !== 'hangar';
@@ -465,6 +466,11 @@ const PARTS = {
     name: 'GUIDANCE MK1', gameName: 'WIRE THE BRAIN', mode: 'wire', game: WireBrain,
     cost: { money: 120, metal: 1, fuel: 0, electronics: 3 },
   },
+  tank: {
+    name: 'FUEL TANK MK1', gameName: 'STEADY SEAM', mode: 'seam', game: SteadySeam,
+    cost: { money: 100, metal: 4, fuel: 0, electronics: 0 },
+    chooseWorker: true,           // you pick who welds it (or try your luck!)
+  },
 };
 
 function canAfford(cost) {
@@ -491,27 +497,70 @@ function openWorkshop() {
     buttons.push({
       label: (built ? 'REBUILD ' : 'BUILD ') + p.name.split(' ')[0],
       disabled: !canAfford(p.cost),
-      onClick: () => buildPart(key),
+      onClick: () => (p.chooseWorker ? chooseWelder(key) : buildPart(key)),
     });
   }
   buttons.push({ label: 'LEAVE', onClick: hideDialog });
   showDialog('WORKSHOP', html, buttons);
 }
 
-function buildPart(key) {
+// ---- Who welds the fuel tank? The engineer, or try your luck with someone else ----
+const starText = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
+function chooseWelder(key) {
+  const eng = crewMember('engineer');
+  showDialog('WHO WELDS THE TANK?',
+    `<p>Your engineer <span class="gold">${eng.name}</span> is a steady welder: <span class="gold">${starText(3)}</span></p>` +
+    '<p class="sky">Or try your luck! Pick someone else and see how good they turn out to be. ' +
+    'They might be worse than the engineer... or even better.</p>',
+    [
+      { label: 'ENGINEER', onClick: () => buildPart(key, eng, 3) },
+      { label: 'TRY YOUR LUCK', onClick: () => pickLucky(key) },
+      { label: 'BACK', onClick: openWorkshop },
+    ]);
+}
+function pickLucky(key) {
+  const others = game.crew.filter((c) => c.role !== 'engineer');
+  showDialog('TRY YOUR LUCK',
+    '<p>Who should have a go at welding?</p>',
+    others.map((c) => ({ label: c.name.replace('DR ', '').split(' ')[0], onClick: () => spinLuck(key, c) }))
+      .concat([{ label: 'BACK', onClick: () => chooseWelder(key) }]));
+}
+function spinLuck(key, c) {
+  // 1 to 5 stars: most people land in the middle, a few are amazing
+  const roll = Math.random();
+  const result = roll < 0.15 ? 1 : roll < 0.4 ? 2 : roll < 0.65 ? 3 : roll < 0.85 ? 4 : 5;
+  showDialog('TRY YOUR LUCK', `<p>${c.name} picks up the torch...</p><p class="gold" id="luckStars" style="font-size:1.6em">${starText(1)}</p>`, []);
+  let spins = 0;
+  const timer = setInterval(() => {
+    spins += 1;
+    const el = document.getElementById('luckStars');
+    if (spins < 14) { if (el) el.textContent = starText(1 + (spins % 5)); return; }
+    clearInterval(timer);
+    const verdict = result >= 4 ? '<p class="green">A natural! Better than the engineer!</p>' :
+      result === 3 ? '<p>As good as the engineer.</p>' : '<p class="red">Not great... the metal will heat up faster.</p>';
+    showDialog('TRY YOUR LUCK',
+      `<p>${c.name} picks up the torch...</p><p class="gold" style="font-size:1.6em">${starText(result)}</p>` + verdict,
+      [{ label: 'START WELDING', onClick: () => buildPart(key, c, result) }]);
+  }, 110);
+}
+
+// worker: the crew member who does the job (the engineer unless you chose someone)
+// skill: 1 to 5 stars (only used by mini games that care about it)
+function buildPart(key, worker = crewMember('engineer'), skill = 3) {
   const p = PARTS[key];
   const c = p.cost;
   game.ap -= 1;
   game.budget -= c.money;
   for (const m of Object.keys(MATERIAL_NAMES)) game.materials[m] -= c[m];
-  const engineer = crewMember('engineer');
-  const hungry = isHungry(engineer);       // a hungry engineer works slower
+  const engineer = worker;
+  const hungry = isHungry(engineer);       // a hungry worker works slower
   setMode(p.mode);
   p.game.start({
     title: 'BUILD ' + p.name,
     hungry,
+    skill: p.chooseWorker ? skill : undefined,
     onFinish: (quality) => {
-      work('engineer', 25);                // building is hard work!
+      work(worker.role, 25);               // building is hard work!
       const launches = 1 + Math.floor(quality / 20);
       const bonus = quality * 2;                     // up to 200k extra funding
       game.parts[key] = { quality, launches };
@@ -525,6 +574,7 @@ function buildPart(key) {
       showDialog(p.name + ' BUILT',
         `<p>Quality <span class="gold">${quality}%</span>. ${verdict}</p>` +
         `<p>It should last about ${launches} launch${launches === 1 ? '' : 'es'}.</p>` +
+        (key === 'tank' ? `<p>${quality >= 80 ? 'Strong seams: it should hardly leak on launch day.' : quality >= 50 ? 'A few weak seams: it might leak a little on launch day.' : 'Weak seams: expect leaks on launch day!'}</p>` : '') +
         `<p class="green">Impressed leaders give you ${game.me.money(bonus)} extra funding.</p>` +
         `<p class="sky">${engineer.name} is getting hungry after all that work.</p>`,
         [{ label: 'CHOOSE REWARD', onClick: chooseReward }]);
@@ -779,7 +829,7 @@ function drawHangar() {
   // The rocket: USA and Soviet rockets look different.
   // Dashed outlines show parts you haven't built yet.
   Sprites.drawRocket(ctx, game.countryKey, 42, 37, {
-    engine: !!game.parts.engine, guidance: !!game.parts.guidance, tank: false,
+    engine: !!game.parts.engine, guidance: !!game.parts.guidance, tank: !!game.parts.tank,
   });
   if (game.parts.guidance) {                                 // blinking lights on the computer
     ctx.fillStyle = Math.floor(t / 0.4) % 2 ? '#3ddc84' : '#ffd166';
@@ -866,6 +916,9 @@ function loop(now) {
   } else if (mode === 'wire') {
     WireBrain.update(dt);
     WireBrain.draw();
+  } else if (mode === 'seam') {
+    SteadySeam.update(dt);
+    SteadySeam.draw();
   } else if (mode === 'chef') {
     QuickChef.update(dt);
     QuickChef.draw();
