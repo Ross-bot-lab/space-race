@@ -140,11 +140,9 @@ const RoomCrew = (function () {
     if (!game || !people.length) return;
     const t = performance.now() / 1000;
     people.forEach((p, i) => {
-      const walking = p.target !== null;
-      // step through the walk: stand, left foot, stand, right foot
-      const step = walking ? [0, 1, 0, 2][Math.floor(t * 7 + i) % 4] : 0;
+      // they glide along the floor: no bouncing and no leg movement
       const blink = (t + i * 0.9) % 3.4 > 3.25;
-      Sprites.drawPerson(ctx, crewLook(p.c), Math.round(p.x), FLOOR, 1, { blink, step });
+      Sprites.drawPerson(ctx, crewLook(p.c), Math.round(p.x), FLOOR, 1, { blink });
       if (p.fart > 0) Sprites.drawFart(ctx, Math.round(p.x) - 1, FLOOR + 11, 1.6 - p.fart);
     });
     if (chat && chat.stage === 'talk') {
