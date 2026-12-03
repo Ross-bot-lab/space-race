@@ -146,6 +146,7 @@ function startGame(countryKey) {
   showDialog('WELCOME, DIRECTOR',
     `<p>You lead the <span class="gold">${game.me.name}</span> space program.</p>` +
     `<p>Your rival is the <span class="red">${game.rival.name}</span>.</p>` +
+    '<p class="gold">You are the Director: you give the orders, and your crew do the jobs.</p>' +
     '<p class="sky">Each season you get 4 actions. Visit the Supply Depot for materials, ' +
     'then build your rocket\'s engine and guidance computer at the Workshop bench.</p>' +
     '<p>Your crew of six gets hungry as they work. Cook and feed them at the Canteen, ' +
@@ -753,7 +754,7 @@ function showCrewCard(c) {
     `<p>${ROLES[c.role].job}</p>` +
     `<p>FOOD <span class="gold">${c.full}%</span> &middot; MOOD <span class="gold">${c.mood}%</span> &middot; JOBS DONE <span class="gold">${c.jobs}</span></p>` +
     `<p>${status}</p>` +
-    `<p>Relationship with you: <span class="${relColor}">${rel}</span>. ${relText}</p>`,
+    `<p>Relationship with you, the Director: <span class="${relColor}">${rel}</span>. ${relText}</p>`,
     [{ label: 'CLOSE', onClick: hideDialog }]);
 }
 document.getElementById('leaveHangar').addEventListener('click', () => setMode('base'));
