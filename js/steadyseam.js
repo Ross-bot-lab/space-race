@@ -3,20 +3,20 @@
 // Hold WELD (or SPACE) when it is over a gap to seal it, and let go over
 // metal that is already sealed. Hold too long and the metal overheats and
 // burns a hole: click or tap the hole to patch it.
-// On HARD, cracks also appear: click them to fix them before time runs out.
+// On HARD, the torch moves faster across more seams, so you must be quicker.
 
 const SteadySeam = (function () {
   const TIME_LIMIT = 30;            // seconds
   const SEG = 5;                    // width of one bit of seam, in canvas pixels
   const LEFT = 20, PER_ROW = 24;    // seams run from x 20 to x 140
-  const ROWS_Y = [46, 66, 86];      // the three seams around the tank
-  const SPEED = (PER_ROW * SEG * ROWS_Y.length) / TIME_LIMIT;   // torch covers every seam in 30s
+  let ROWS_Y = [46, 66, 86];        // the seams around the tank (HARD has more)
+  let SPEED = 12;                   // torch speed: set so it covers every seam in 30s
 
   // How hard each level is. heat = how fast the metal heats up.
   const LEVELS = {
-    easy:   { name: 'EASY',   heat: 0.75, cracks: false, score: 0.85 },
-    normal: { name: 'NORMAL', heat: 1.0,  cracks: false, score: 1.0 },
-    hard:   { name: 'HARD',   heat: 1.3,  cracks: true,  score: 1.15 },
+    easy:   { name: 'EASY',   heat: 0.75, rows: [46, 66, 86], score: 0.85 },
+    normal: { name: 'NORMAL', heat: 1.0,  rows: [46, 66, 86], score: 1.0 },
+    hard:   { name: 'HARD',   heat: 1.0,  rows: [42, 54, 66, 78, 90], score: 1.15 },   // 5 seams: a much faster torch
   };
 
   const timerEl = document.getElementById('timer');
@@ -27,7 +27,7 @@ const SteadySeam = (function () {
   let segs = [];
   let running = false, time = 0, heat = 0, holding = false;
   let torch = { row: 0, x: LEFT };
-  let level = LEVELS.normal, heatRate = 1, crackTimer = 3;
+  let level = LEVELS.normal, heatRate = 1;
   let startSealed = 0, sparks = [], options = {};
 
   // ---------- Making a new tank ----------
@@ -60,7 +60,7 @@ const SteadySeam = (function () {
   weldBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); holding = true; });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) weldBtn.addEventListener(ev, () => { holding = false; });
 
-  // Click or tap a hole or crack to patch it
+  // Click or tap a hole to patch it
   canvas.addEventListener('pointerdown', (e) => {
     if (!running) return;
     const box = canvas.getBoundingClientRect();
@@ -95,7 +95,7 @@ const SteadySeam = (function () {
         'A welding torch slides along the seams of the fuel tank by itself.',
         'Hold <b>SPACE</b> or <b>WELD</b> when it is over a <span class="gold">dark gap</span>. Let go over metal that is already sealed.',
         'Hold too long and the metal <span class="red">overheats and burns a hole</span>. Click or tap the hole to patch it.',
-        'On <b>HARD</b>, cracks appear too. Click them to fix them!',
+        'On <b>HARD</b>, the torch moves much faster, so be quick!',
       ], (c) => {
         c.fillStyle = '#6d7a9c'; c.fillRect(2, 4, 60, 16);            // a bit of tank
         c.fillStyle = '#3a4560'; c.fillRect(2, 11, 60, 2);           // sealed seam
@@ -115,6 +115,8 @@ const SteadySeam = (function () {
   function begin(levelKey) {
     hideDialog();
     level = LEVELS[levelKey];
+    ROWS_Y = level.rows;
+    SPEED = (PER_ROW * SEG * ROWS_Y.length) / TIME_LIMIT;
     const skill = options.skill || 3;
     heatRate = level.heat * (1.3 - skill * 0.1) * (options.hungry ? 1.25 : 1);
     document.getElementById('hudTitle').textContent = 'FUEL TANK: STEADY SEAM';
@@ -124,7 +126,6 @@ const SteadySeam = (function () {
     heat = 0;
     holding = false;
     torch = { row: 0, x: LEFT };
-    crackTimer = 3;
     sparks = [];
   }
 
@@ -171,15 +172,6 @@ const SteadySeam = (function () {
       heat = Math.max(0, heat - 60 * dt);
     }
 
-    // HARD: cracks appear in sealed metal
-    if (level.cracks) {
-      crackTimer -= dt;
-      if (crackTimer <= 0) {
-        const choices = segs.filter((s) => isSealed(s) && !(s.row === torch.row && Math.abs(LEFT + s.i * SEG - torch.x) < 12));
-        if (choices.length) choices[Math.floor(Math.random() * choices.length)].state = 'crack';
-        crackTimer = 2 + Math.random() * 1.5;
-      }
-    }
   }
 
   // ---------- Draw ----------
