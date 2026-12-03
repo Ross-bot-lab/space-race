@@ -66,11 +66,20 @@ body {
   border-radius: 3px;
   overflow: hidden;
 }
-#rivalFill {
+/* Your progress: green behind your rocket when you're ahead, red when you're behind */
+#myFill {
   position: absolute; left: 0; top: 0; bottom: 0;
   width: 0;
+  background: #3ddc84;
+  opacity: 0.6;
+  transition: width 0.6s steps(8), background 0.3s;
+}
+#myFill.behind { background: #d7263d; }
+/* Your rival: a thin stripe in their colour along the bottom */
+#rivalFill {
+  position: absolute; left: 0; bottom: 0; height: 4px;
+  width: 0;
   background: var(--rival);
-  opacity: 0.55;
   transition: width 0.6s steps(8);
 }
 #ship {
@@ -245,7 +254,7 @@ button.big { padding: 14px 18px; }
 #hint { color: var(--sky); line-height: 1.6; }
 
 @media (prefers-reduced-motion: reduce) {
-  #rivalFill, #ship { transition: none; }
+  #rivalFill, #myFill, #ship { transition: none; }
 }
 
 /* ---------- "How to play" box in the mini game start screens ---------- */

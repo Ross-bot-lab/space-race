@@ -127,6 +127,10 @@ function renderTopBar() {
   // The bar: your ship and your rival's colour, from 0% to 100% of the way to Mars
   document.getElementById('ship').style.left = `calc(${game.progress}% - ${game.progress / 100 * 20}px)`;
   document.getElementById('rivalFill').style.width = game.rivalProgress + '%';
+  // Colour behind your rocket: green if you're ahead of your rival, red if you're behind
+  const myFill = document.getElementById('myFill');
+  myFill.style.width = `calc(${game.progress}% - ${game.progress / 100 * 20}px + 10px)`;
+  myFill.classList.toggle('behind', game.progress < game.rivalProgress);
 }
 
 // ---------- 5. Picking your country ----------
