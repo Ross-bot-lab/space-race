@@ -593,9 +593,9 @@ function playArcade(key) {
 // and their mood: how they feel about you (0 to 100).
 const CREW_NAMES = {
   usa:  { pilot: 'JACK HARLAN', astronaut1: 'ED WHITLOCK', astronaut2: 'MAE PORTER',
-          engineer: 'GUS DELANEY', doctor: 'DR RUTH CALDER', chef: 'SAL MORENO' },
+          engineer: 'JUNE DELANEY', doctor: 'DR RUTH CALDER', chef: 'SAL MORENO' },
   ussr: { pilot: 'PYOTR VOLKOV', astronaut1: 'ALEXEI MOROZOV', astronaut2: 'VALYA SOKOLOVA',
-          engineer: 'NIKOLAI ORLOV', doctor: 'DR IRINA PETROVA', chef: 'BORIS KUZNETSOV' },
+          engineer: 'NINA ORLOVA', doctor: 'DR IRINA PETROVA', chef: 'BORIS KUZNETSOV' },
 };
 const ROLES = {
   pilot: { title: 'PILOT', suit: '#e8e6ff', job: 'Will fly your rocket on launch day.' },
@@ -619,7 +619,7 @@ const FOOD_GOES_OFF = 2;       // meals go off after this many seasons
 const SEASON_HUNGER = 15;      // everyone gets this much hungrier each season
 
 // Who is a woman in each crew (everyone else is a man)
-const WOMEN = ['MAE PORTER', 'DR RUTH CALDER', 'VALYA SOKOLOVA', 'DR IRINA PETROVA'];
+const WOMEN = ['MAE PORTER', 'JUNE DELANEY', 'DR RUTH CALDER', 'VALYA SOKOLOVA', 'NINA ORLOVA', 'DR IRINA PETROVA'];
 function makeCrew(countryKey) {
   return Object.keys(ROLES).map((role) => ({
     role, name: CREW_NAMES[countryKey][role], full: 100, mood: 100, jobs: 0,
