@@ -51,9 +51,21 @@ const FuelMix = (function () {
     running = false;
     time = 0;
     showDialog(opts.title || 'FUEL MIX',
-      '<p>Keep the needle in the <span class="green">GREEN</span> section.</p>' +
-      '<p>Tap or hold <b>A</b> / <b>FUEL</b> to step left.<br>' +
-      'Tap or hold <b>D</b> / <b>OXYGEN</b> to step right.</p>' +
+      howToPlay([
+        'The <span class="green">GREEN</span> section is the perfect fuel mix. It moves around!',
+        'Press <b>A</b> or <b>FUEL</b> to move the needle left. Press <b>D</b> or <b>OXYGEN</b> to move it right. Hold to keep moving.',
+        'Keep the needle in the green for as long as you can. More time in the green = a better engine.',
+      ], (c) => {
+        for (let i = 0; i < 10; i++) {               // the 10-section bar
+          c.fillStyle = i === 5 || i === 6 ? '#3ddc84' : '#2a3352';
+          c.fillRect(2 + i * 6, 8, 5, 8);
+        }
+        c.fillStyle = '#ffffff';                     // the needle, inside the green
+        c.fillRect(37, 5, 2, 14);
+        c.fillStyle = '#ffd166';                     // arrows: left and right
+        c.fillRect(24, 20, 6, 1); c.fillRect(25, 19, 1, 3);
+        c.fillRect(46, 20, 6, 1); c.fillRect(50, 19, 1, 3);
+      }) +
       (opts.hungry ? '<p class="red">Your engineer is hungry and works slower: the green zone moves faster!</p>' : ''),
       [{ label: 'START TEST', onClick: begin }]);
   }

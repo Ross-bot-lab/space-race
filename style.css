@@ -245,3 +245,10 @@ button.big { padding: 14px 18px; }
 @media (prefers-reduced-motion: reduce) {
   #rivalFill, #ship { transition: none; }
 }
+
+/* ---------- "How to play" box in the mini game start screens ---------- */
+.howto { border: 2px solid var(--edge); border-radius: 4px; padding: 8px 10px; text-align: left; background: rgba(0, 0, 0, 0.35); }
+.howTitle { color: var(--sky); text-align: center; margin-bottom: 4px; }
+.howPic { display: block; width: 192px; max-width: 100%; margin: 0 auto 6px; image-rendering: pixelated; border: 2px solid #000; }
+.howto ol { margin: 0; padding-left: 1.6em; }
+.howto li { margin-bottom: 2px; }

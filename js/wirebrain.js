@@ -131,8 +131,25 @@ const WireBrain = (function () {
     solvedAt = null;
     makePuzzle();
     showDialog(opts.title || 'WIRE THE BRAIN',
-      '<p>Power must reach <span class="gold">every wire</span> of the guidance computer.</p>' +
-      '<p>Click or tap a piece to turn it.<br>Or use the <b>arrow keys</b> and <b>SPACE</b>.</p>' +
+      howToPlay([
+        'Click or tap a wire piece to turn it. (Or use the <b>arrow keys</b> and <b>SPACE</b>.)',
+        'Power comes from the battery on the left. It flows into a piece only when the wires <span class="gold">touch end to end</span>.',
+        'Lit pieces turn <span class="gold">yellow</span> and pass the power on to the next piece.',
+        'Light up <span class="gold">all 20 pieces</span> to win. Faster = a better computer.',
+      ], (c) => {
+        c.fillStyle = '#ffd166'; c.fillRect(2, 7, 8, 10);           // battery
+        c.fillStyle = '#b8860b'; c.fillRect(2, 7, 8, 3);
+        for (let i = 0; i < 4; i++) {                                // four tiles in a row
+          const x = 12 + i * 12;
+          c.fillStyle = '#16402f'; c.fillRect(x, 6, 11, 12);
+        }
+        c.fillStyle = '#ffd166';                                     // three lit, joined up
+        c.fillRect(10, 11, 35, 2);
+        c.fillStyle = '#5c6b78';                                     // the last one points the wrong way
+        c.fillRect(53, 6, 2, 6);
+        c.fillStyle = '#ffffff';                                     // a turn arrow over it
+        c.fillRect(56, 2, 4, 1); c.fillRect(59, 2, 1, 3); c.fillRect(58, 4, 3, 1);
+      }) +
       (opts.hungry ? '<p class="red">Your engineer is hungry and works slower: less time!</p>' : '') +
       `<p class="sky">You have ${TIME_LIMIT} seconds. Faster means a better computer.</p>`,
       [{ label: 'START WIRING', onClick: begin }]);

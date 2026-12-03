@@ -65,10 +65,21 @@ const QuickChef = (function () {
     time = 0;
     meals = 0;
     showDialog(opts.title || 'QUICK CHEF',
-      '<p>Cook meals for your crew!</p>' +
-      '<p>Press the ingredients in the order shown on the ticket.<br>' +
-      'Use keys <b>1 2 3 4</b> or the buttons.</p>' +
-      '<p class="red">A wrong ingredient spoils the dish.</p>' +
+      howToPlay([
+        'The order ticket shows <b>3 ingredients</b>.',
+        'Press them in the same order, from left to right. Use keys <b>1 2 3 4</b> or the coloured buttons.',
+        'Each finished dish is one meal for your crew.',
+        '<span class="red">A wrong ingredient spoils the dish</span>, and you start a new one.',
+      ], (c) => {
+        c.fillStyle = '#f5f0e6'; c.fillRect(8, 3, 48, 18);           // the ticket
+        INGREDIENTS.slice(0, 3).forEach((ing, i) => {
+          const colors = { X: ing.color, G: '#3ddc84', W: '#ffffff' };
+          ing.sprite.forEach((row, r) => [...row].forEach((ch, col) => {
+            if (colors[ch]) { c.fillStyle = colors[ch]; c.fillRect(14 + i * 14 + col * 2, 6 + r * 2, 2, 2); }
+          }));
+        });
+        c.fillStyle = '#ffd166'; c.fillRect(13, 15, 10, 2);         // the next one to press
+      }) +
       (opts.hungry ? '<p class="red">Your chef is hungry and works slower: less time!</p>' : '') +
       `<p class="sky">You have ${timeLimit} seconds.</p>`,
       [{ label: 'START COOKING', onClick: begin }]);

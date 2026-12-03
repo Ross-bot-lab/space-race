@@ -104,3 +104,21 @@ const ENGINE = [
   'OOOOOOOOOOOOOOOO',
 ];
 const ENGINE_COLORS = { O: '#8a8fb0', L: '#d9dcf0', D: '#4a4f72' };
+
+// ---------- "How to play" box for the start of every mini game ----------
+// steps = a list of short sentences. drawPicture(c) paints a little example
+// picture onto a 64 x 24 canvas, which is shown big and blocky.
+function howToPlay(steps, drawPicture) {
+  let img = '';
+  if (drawPicture) {
+    const pic = document.createElement('canvas');
+    pic.width = 64; pic.height = 24;
+    const c = pic.getContext('2d');
+    c.fillStyle = '#0b0f1a';
+    c.fillRect(0, 0, 64, 24);
+    drawPicture(c);
+    img = `<img class="howPic" src="${pic.toDataURL()}" alt="">`;
+  }
+  return '<div class="howto"><div class="howTitle">HOW TO PLAY</div>' + img +
+    '<ol>' + steps.map((s) => `<li>${s}</li>`).join('') + '</ol></div>';
+}
