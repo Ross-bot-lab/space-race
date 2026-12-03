@@ -22,6 +22,8 @@ Open `index.html` in any web browser (double-click it).
 - **Sprites**: three women and three men per crew, in work clothes for their job. The USA and Soviet rockets look different.
 - **Fuel tank**: weld it in Steady Seam (Easy, Normal or Hard: Hard has a faster torch). The engineer welds, or try your luck with someone else.
 - **Launch day**: once the engine, guidance and tank are built, press LAUNCH in the Hangar. Countdown, Fuel Mix for liftoff, steer past birds, balloons and space rocks, then fix the leaks to put a satellite in orbit. ABORT saves your parts for money.
+- **Supply Run**: at the Supply Depot, drive the truck around a map collecting crates (5 at a time), then unload at the depot. Astronauts drive, or try your luck with someone else.
+- **Test Mode and Restart**: TEST MODE on the first screen starts with everything ready; RESTART in the main room starts a new game.
 - **How to play**: every mini game starts with a short how-to-play box.
 - **Rewards**: after building a part, choose 1 of 3 rewards.
 - **End turn**: a new season, more money, and news about your rival.
@@ -34,6 +36,7 @@ Open `index.html` in any web browser (double-click it).
 - `js/sprites.js`: pixel-art crew, spacesuits, rockets and parts (Mk1 to Mk3)
 - `js/steadyseam.js`: the Steady Seam mini game (welding the fuel tank)
 - `js/launch.js`: launch day (countdown, steering past obstacles, fixing leaks)
+- `js/supplyrun.js`: the Supply Run mini game (drive the truck, collect crates)
 - `js/roomcrew.js`: crew walking and chatting in the main room
 - `js/fuelmix.js`: the Fuel Mix mini game
 - `js/wirebrain.js`: the Wire the Brain mini game

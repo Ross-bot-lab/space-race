@@ -106,7 +106,8 @@ function setMode(newMode) {
   document.getElementById('topbar').hidden = mode === 'pick';
   document.getElementById('baseBar').hidden = !inBase;
   document.getElementById('hotspots').hidden = !inBase;
-  document.getElementById('hud').hidden = !['fuelmix', 'wire', 'chef', 'seam', 'flight'].includes(mode);
+  document.getElementById('hud').hidden = !['fuelmix', 'wire', 'chef', 'seam', 'flight', 'supply'].includes(mode);
+  document.getElementById('driveControls').hidden = mode !== 'supply';
   document.getElementById('flightControls').hidden = mode !== 'flight';
   document.getElementById('seamControls').hidden = mode !== 'seam';
   document.getElementById('controls').hidden = mode !== 'fuelmix';
@@ -551,28 +552,34 @@ function chooseWelder(key) {
     ]);
 }
 function pickLucky(key) {
-  const others = game.crew.filter((c) => c.role !== 'engineer');
-  showDialog('TRY YOUR LUCK',
-    '<p>Who should have a go at welding?</p>',
-    others.map((c) => ({ label: c.name.replace('DR ', '').split(' ')[0], onClick: () => spinLuck(key, c) }))
-      .concat([{ label: 'BACK', onClick: () => chooseWelder(key) }]));
+  tryYourLuck('welding', game.crew.filter((c) => c.role !== 'engineer'), () => chooseWelder(key),
+    (c, skill) => buildPart(key, c, skill), 'START WELDING');
 }
-function spinLuck(key, c) {
-  // 1 to 5 stars: most people land in the middle, a few are amazing
+
+// TRY YOUR LUCK: pick a crew member, then spin to see how good they are (1 to 5 stars).
+// 3 stars is as good as the normal person for the job.
+function tryYourLuck(jobWord, people, onBack, onStart, startLabel) {
+  showDialog('TRY YOUR LUCK',
+    `<p>Who should have a go at ${jobWord}?</p>`,
+    people.map((c) => ({ label: c.name.replace('DR ', '').split(' ')[0], onClick: () => spinLuck(c, onStart, startLabel) }))
+      .concat([{ label: 'BACK', onClick: onBack }]));
+}
+function spinLuck(c, onStart, startLabel) {
+  // most people land in the middle, a few are amazing
   const roll = Math.random();
   const result = roll < 0.15 ? 1 : roll < 0.4 ? 2 : roll < 0.65 ? 3 : roll < 0.85 ? 4 : 5;
-  showDialog('TRY YOUR LUCK', `<p>${c.name} picks up the torch...</p><p class="gold" id="luckStars" style="font-size:1.6em">${starText(1)}</p>`, []);
+  showDialog('TRY YOUR LUCK', `<p>${c.name} has a go...</p><p class="gold" id="luckStars" style="font-size:1.6em">${starText(1)}</p>`, []);
   let spins = 0;
   const timer = setInterval(() => {
     spins += 1;
     const el = document.getElementById('luckStars');
     if (spins < 14) { if (el) el.textContent = starText(1 + (spins % 5)); return; }
     clearInterval(timer);
-    const verdict = result >= 4 ? '<p class="green">A natural! Better than the engineer!</p>' :
-      result === 3 ? '<p>As good as the engineer.</p>' : '<p class="red">Not great... the metal will heat up faster.</p>';
+    const verdict = result >= 4 ? '<p class="green">A natural! Better than usual!</p>' :
+      result === 3 ? '<p>Just as good as usual.</p>' : '<p class="red">Not great... this will be harder.</p>';
     showDialog('TRY YOUR LUCK',
-      `<p>${c.name} picks up the torch...</p><p class="gold" style="font-size:1.6em">${starText(result)}</p>` + verdict,
-      [{ label: 'START WELDING', onClick: () => buildPart(key, c, result) }]);
+      `<p>${c.name} has a go...</p><p class="gold" style="font-size:1.6em">${starText(result)}</p>` + verdict,
+      [{ label: startLabel, onClick: () => onStart(c, result) }]);
   }, 110);
 }
 
@@ -616,33 +623,43 @@ function buildPart(key, worker = crewMember('engineer'), skill = 3) {
 
 function openDepot() {
   showDialog('SUPPLY DEPOT',
-    '<p>Send trucks around the country to gather materials.</p>' +
+    '<p>Drive the supply truck around the country to collect materials.</p>' +
     `<p class="sky">The ${game.me.name} is rich in ` +
     (game.me.collect.electronics[1] > 2 ? 'electronics.' : 'metal and fuel.') + '</p>' +
+    '<p>Your two astronauts usually drive. Or try your luck with someone else!</p>' +
     '<p>Cost: ' + costLine(game.ap, 1, '1 ACTION') + '</p>',
     [
-      { label: 'COLLECT MATERIALS', disabled: game.ap < 1, onClick: collectMaterials },
+      { label: 'ASTRONAUTS DRIVE', disabled: game.ap < 1, onClick: () => startSupplyRun(null, 3) },
+      { label: 'TRY YOUR LUCK', disabled: game.ap < 1,
+        onClick: () => tryYourLuck('driving', game.crew.filter((c) => !c.role.startsWith('astronaut')), openDepot,
+          (c, skill) => startSupplyRun(c, skill), 'START DRIVING') },
       { label: 'LEAVE', onClick: hideDialog },
     ]);
 }
 
-function collectMaterials() {
+// driver: a crew member, or null for the two astronauts. skill: 1 to 5 stars.
+function startSupplyRun(driver, skill) {
   game.ap -= 1;
-  // The two astronauts drive the trucks. If they're hungry, they bring back less.
-  const slow = isHungry(crewMember('astronaut1')) || isHungry(crewMember('astronaut2'));
-  work('astronaut1', 15);
-  work('astronaut2', 15);
-  const got = {};
-  for (const m of Object.keys(MATERIAL_NAMES)) {
-    const [min, max] = game.me.collect[m];
-    got[m] = Math.max(0, randomBetween(min, max) - (slow ? 1 : 0));
-    game.materials[m] += got[m];
-  }
-  renderTopBar();
-  showDialog('MATERIALS COLLECTED',
-    '<p>' + Object.keys(got).map((m) => `<span class="gold">+${got[m]}</span> ${MATERIAL_NAMES[m]}`).join('<br>') + '</p>' +
-    (slow ? '<p class="red">Your astronauts were hungry and worked slower, so they found less.</p>' : ''),
-    [{ label: 'OK', onClick: hideDialog }]);
+  const drivers = driver ? [driver] : [crewMember('astronaut1'), crewMember('astronaut2')];
+  const slow = drivers.some(isHungry);                 // hungry drivers drive slower
+  const weights = {};
+  for (const m of Object.keys(MATERIAL_NAMES)) weights[m] = game.me.collect[m][1] + 1;
+  setMode('supply');
+  SupplyRun.start({
+    title: 'SUPPLY RUN', weights, slow,
+    speed: (0.7 + skill * 0.1) * (slow ? 0.75 : 1),
+    onFinish: (got) => {
+      for (const c of drivers) work(c.role, 15);
+      for (const m of Object.keys(MATERIAL_NAMES)) game.materials[m] += got[m];
+      setMode('base');
+      const total = got.metal + got.fuel + got.electronics;
+      showDialog('MATERIALS COLLECTED',
+        '<p>' + Object.keys(got).map((m) => `<span class="gold">+${got[m]}</span> ${MATERIAL_NAMES[m]}`).join('<br>') + '</p>' +
+        (total === 0 ? '<p class="red">Nothing delivered! Remember to drive back to the depot to unload.</p>' : '') +
+        (slow ? '<p class="red">Hungry drivers drove slower. Feed them at the Canteen!</p>' : ''),
+        [{ label: 'OK', onClick: hideDialog }]);
+    },
+  });
 }
 
 function openArcade() {
@@ -651,11 +668,25 @@ function openArcade() {
     onClick: () => playArcade(key),
   }));
   buttons.push({ label: 'PLAY QUICK CHEF', onClick: playArcadeChef });
+  buttons.push({ label: 'PLAY SUPPLY RUN', onClick: playArcadeSupply });
   buttons.push({ label: 'LEAVE', onClick: hideDialog });
   showDialog('ARCADE',
     '<p>Replay mini games you have unlocked, just for fun.</p>' +
     '<p class="sky">Free to play. No actions used, no rewards.</p>',
     buttons);
+}
+
+function playArcadeSupply() {
+  setMode('supply');
+  SupplyRun.start({
+    title: 'ARCADE: SUPPLY RUN',
+    onFinish: (got) => {
+      setMode('base');
+      showDialog('PRACTICE DONE',
+        `<p>You delivered <span class="gold">${got.metal + got.fuel + got.electronics}</span> materials.</p>`,
+        [{ label: 'PLAY AGAIN', onClick: playArcadeSupply }, { label: 'BACK TO BASE', onClick: hideDialog }]);
+    },
+  });
 }
 
 function playArcade(key) {
@@ -995,6 +1026,18 @@ function playArcadeChef() {
   });
 }
 
+// ---------- Restart: start a brand new game ----------
+document.getElementById('restartBtn').addEventListener('click', () => {
+  if (!dialog.hidden || mode !== 'base') return;
+  showDialog('RESTART?',
+    '<p>Start a brand new game from spring 1957?</p>' +
+    '<p class="red">Everything in this game will be lost.</p>',
+    [
+      { label: 'YES, RESTART', onClick: showCountryPicker },
+      { label: 'NO, KEEP PLAYING', onClick: hideDialog },
+    ]);
+});
+
 // ---------- 8. Ending a turn ----------
 document.getElementById('endTurn').addEventListener('click', () => {
   if (!dialog.hidden || mode !== 'base') return;
@@ -1035,6 +1078,9 @@ function loop(now) {
   } else if (mode === 'wire') {
     WireBrain.update(dt);
     WireBrain.draw();
+  } else if (mode === 'supply') {
+    SupplyRun.update(dt);
+    SupplyRun.draw();
   } else if (mode === 'flight') {
     updateStars(dt, true);
     Launch.update(dt);

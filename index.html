@@ -77,6 +77,14 @@
     </div>
 
     <!-- The hangar: your crew list -->
+    <!-- Driving buttons for Supply Run -->
+    <div id="driveControls" hidden>
+      <button data-dir="left">&#9664;</button>
+      <button data-dir="up">&#9650;</button>
+      <button data-dir="down">&#9660;</button>
+      <button data-dir="right">&#9654;</button>
+    </div>
+
     <!-- Steering and abort for the launch -->
     <div id="flightControls" hidden>
       <button id="steerLeft">&#9664; LEFT</button>
@@ -93,6 +101,7 @@
     <!-- Bottom bar on the space centre screen -->
     <div id="baseBar" hidden>
       <span id="hint">Click a station to use it.</span>
+      <button id="restartBtn">RESTART</button>
       <button id="endTurn">END TURN</button>
     </div>
   </div>
@@ -105,6 +114,7 @@
   <script src="js/quickchef.js"></script>
   <script src="js/steadyseam.js"></script>
   <script src="js/launch.js"></script>
+  <script src="js/supplyrun.js"></script>
   <script src="js/roomcrew.js"></script>
   <script src="js/main.js"></script>
 </body>

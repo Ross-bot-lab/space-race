@@ -251,6 +251,8 @@ button.big { padding: 14px 18px; }
 
 #baseBar { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 #baseBar[hidden] { display: none; }
+#baseBar #hint { flex: 1; }
+#restartBtn { background: #3a3352; color: #e8e6ff; border-bottom-color: #221d33; }
 #hint { color: var(--sky); line-height: 1.6; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -280,3 +282,8 @@ button.big { padding: 14px 18px; }
 #flightControls[hidden] { display: none; }
 #flightControls button { padding: 16px; background: var(--edge); color: #fff; border-bottom-color: var(--edge-dark); touch-action: none; user-select: none; }
 #flightControls #abortBtn { background: #c81d34; border-bottom-color: #7a1020; }
+
+/* Supply Run driving buttons */
+#driveControls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+#driveControls[hidden] { display: none; }
+#driveControls button { padding: 16px 4px; background: var(--edge); color: #fff; border-bottom-color: var(--edge-dark); touch-action: none; user-select: none; }
