@@ -252,3 +252,10 @@ button.big { padding: 14px 18px; }
 .howPic { display: block; width: 192px; max-width: 100%; margin: 0 auto 6px; image-rendering: pixelated; border: 2px solid #000; }
 .howto ol { margin: 0; padding-left: 1.6em; }
 .howto li { margin-bottom: 2px; }
+
+/* The speech bubble over chatting crew: click it to join in */
+#chatSpot {
+  position: absolute; z-index: 2; background: transparent; border: 2px dashed transparent;
+  border-radius: 4px; padding: 0; cursor: pointer; box-shadow: none;
+}
+#chatSpot:hover, #chatSpot:focus-visible { border-color: var(--gold); outline: none; }

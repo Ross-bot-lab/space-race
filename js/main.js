@@ -111,6 +111,7 @@ function setMode(newMode) {
   document.getElementById('hangarPanel').hidden = mode !== 'hangar';
   document.getElementById('crewSpots').hidden = mode !== 'hangar';
   document.getElementById('backArrow').hidden = mode !== 'hangar';
+  if (!inBase) document.getElementById('chatSpot').hidden = true;
   if (game) renderTopBar();
 }
 
@@ -618,6 +619,20 @@ const MEAL_FILLS = 40;         // how much one meal fills someone up
 const FOOD_GOES_OFF = 2;       // meals go off after this many seasons
 const SEASON_HUNGER = 15;      // everyone gets this much hungrier each season
 
+// What each crew member looks like: skin colour and hair colour
+const CREW_LOOKS = {
+  'JACK HARLAN': ['#f0c8a0', '#5a3a1e'], 'ED WHITLOCK': ['#e0b088', '#d9a441'], 'MAE PORTER': ['#8d5a3b', '#3a2418'],
+  'JUNE DELANEY': ['#f0c8a0', '#a0522d'], 'DR RUTH CALDER': ['#f5d0b0', '#e8c35a'], 'SAL MORENO': ['#c99068', '#2a1a10'],
+  'PYOTR VOLKOV': ['#f0c8a0', '#3a2a20'], 'ALEXEI MOROZOV': ['#f5d0b0', '#c9a060'], 'VALYA SOKOLOVA': ['#e8c0a0', '#7a3a20'],
+  'NINA ORLOVA': ['#f0c8a0', '#3a2418'], 'DR IRINA PETROVA': ['#f5d0b0', '#d9c080'], 'BORIS KUZNETSOV': ['#e0b090', '#5a4a3a'],
+};
+// The look to pass to Sprites.drawPerson for a crew member
+function crewLook(c, suit = false) {
+  const [skin, hair] = CREW_LOOKS[c.name];
+  const job = c.role.startsWith('astronaut') ? 'astronaut' : c.role;
+  return { job, skin, hair, country: game.countryKey, suit, long: c.woman };
+}
+
 // Who is a woman in each crew (everyone else is a man)
 const WOMEN = ['MAE PORTER', 'JUNE DELANEY', 'DR RUTH CALDER', 'VALYA SOKOLOVA', 'NINA ORLOVA', 'DR IRINA PETROVA'];
 function makeCrew(countryKey) {
@@ -712,10 +727,10 @@ function openHangar() {
     const pos = crewPosition(i);
     const btn = document.createElement('button');
     btn.className = 'crewSpot';
-    btn.style.left = ((pos.x - 5) / W * 100) + '%';
+    btn.style.left = ((pos.x - 2) / W * 100) + '%';
     btn.style.top = ((pos.y - 6) / H * 100) + '%';
     btn.style.width = (16 / W * 100) + '%';
-    btn.style.height = (17 / H * 100) + '%';
+    btn.style.height = (27 / H * 100) + '%';
     btn.innerHTML = `<span>${c.name.replace('DR ', '').split(' ')[0]}</span>`;
     btn.setAttribute('aria-label', 'About ' + c.name);
     btn.addEventListener('click', () => { if (dialog.hidden) showCrewCard(c); });
@@ -725,7 +740,7 @@ function openHangar() {
 
 // Where each crew member stands in the hangar picture
 function crewPosition(i) {
-  return { x: 98 + (i % 3) * 20, y: i < 3 ? 60 : 88 };
+  return { x: 98 + (i % 3) * 20, y: i < 3 ? 46 : 76 };
 }
 
 // The card that pops up when you click a crew member
@@ -744,20 +759,6 @@ function showCrewCard(c) {
 document.getElementById('leaveHangar').addEventListener('click', () => setMode('base'));
 document.getElementById('backArrow').addEventListener('click', () => { hideDialog(); setMode('base'); });
 
-// A tiny astronaut: helmet, visor and a suit in their role's colour
-const PERSON = [
-  '.HHHH.',
-  'HVVVVH',
-  'HVVVVH',
-  '.HHHH.',
-  'SSSSSS',
-  'SSBBSS',
-  'SSSSSS',
-  '.S..S.',
-  '.S..S.',
-  '.D..D.',
-];
-
 function drawHangar() {
   const t = performance.now() / 1000;
   // Walls and floor
@@ -771,50 +772,27 @@ function drawHangar() {
   for (let x = 0; x < W; x += 8) ctx.fillRect(x, 100, 4, 1);
   // Launch gantry (a tower of girders)
   ctx.fillStyle = '#d7263d';
-  ctx.fillRect(74, 10, 2, 90);
-  ctx.fillRect(82, 10, 2, 90);
-  for (let y = 12; y < 100; y += 8) ctx.fillRect(74, y, 10, 1);
-  // The rocket. Dashed outlines show parts you haven't built yet.
-  const cx = 56;
-  function section(y, h, w, built, color) {
-    if (built) {
-      ctx.fillStyle = '#0b0f1a';
-      ctx.fillRect(cx - w / 2 - 1, y - 1, w + 2, h + 2);
-      ctx.fillStyle = color;
-      ctx.fillRect(cx - w / 2, y, w, h);
-    } else {
-      ctx.fillStyle = '#5c6b78';
-      for (let x = cx - w / 2; x < cx + w / 2; x += 3) { ctx.fillRect(x, y, 2, 1); ctx.fillRect(x, y + h - 1, 2, 1); }
-      for (let yy = y; yy < y + h; yy += 3) { ctx.fillRect(cx - w / 2, yy, 1, 2); ctx.fillRect(cx + w / 2 - 1, yy, 1, 2); }
-    }
-  }
-  // nose cone
-  ctx.fillStyle = '#e8e6ff';
-  for (let i = 0; i < 8; i++) ctx.fillRect(cx - 1 - i, 14 + i * 1.5, 2 + i * 2, 2);
-  section(26, 16, 18, !!game.parts.guidance, '#4a5470');    // guidance section
-  if (game.parts.guidance) {
+  ctx.fillRect(74, 30, 2, 70);
+  ctx.fillRect(82, 30, 2, 70);
+  for (let y = 32; y < 100; y += 8) ctx.fillRect(74, y, 10, 1);
+  // The rocket: USA and Soviet rockets look different.
+  // Dashed outlines show parts you haven't built yet.
+  Sprites.drawRocket(ctx, game.countryKey, 42, 37, {
+    engine: !!game.parts.engine, guidance: !!game.parts.guidance, tank: false,
+  });
+  if (game.parts.guidance) {                                 // blinking lights on the computer
     ctx.fillStyle = Math.floor(t / 0.4) % 2 ? '#3ddc84' : '#ffd166';
-    ctx.fillRect(cx - 4, 32, 2, 2);
-    ctx.fillRect(cx + 2, 32, 2, 2);
+    ctx.fillRect(game.countryKey === 'usa' ? 56 : 59, 53, 2, 2);
   }
-  section(44, 36, 18, false, '#e8e6ff');                     // fuel tank (coming soon)
-  ctx.fillStyle = game.me.color;                             // a stripe in your colour
-  ctx.fillRect(cx - 9, 58, 18, 3);
-  if (game.parts.engine) {
-    drawSprite(ENGINE, ENGINE_COLORS, cx - 8, 82, 1);
-  } else {
-    section(82, 13, 16, false);
-  }
-  // The crew lined up on the right
+  // The crew lined up on the right, in their work clothes
   game.crew.forEach((c, i) => {
     const { x: px, y: py } = crewPosition(i);
-    const colors = { H: '#e8e6ff', V: '#2a5a8a', S: ROLES[c.role].suit, B: game.me.color, D: '#4a4f72' };
-    // hungry crew droop a little
-    drawSprite(PERSON, colors, px, py + (isHungry(c) ? 1 : 0), 1);
+    const blink = (t + i * 0.7) % 3.2 > 3.05;
+    Sprites.drawPerson(ctx, crewLook(c), px, py + (isHungry(c) ? 1 : 0), 1, { blink });   // hungry crew droop a little
     ctx.fillStyle = '#0b0f1a';
-    ctx.fillRect(px - 2, py - 4, 10, 2);
+    ctx.fillRect(px + 1, py - 4, 10, 2);
     ctx.fillStyle = isHungry(c) ? '#d7263d' : '#3ddc84';
-    ctx.fillRect(px - 2, py - 4, Math.round(c.full / 10), 2);
+    ctx.fillRect(px + 1, py - 4, Math.round(c.full / 10), 2);
   });
 }
 
@@ -894,7 +872,9 @@ function loop(now) {
     drawHangar();
   } else {
     updateStars(dt, false);
+    if (mode === 'base') RoomCrew.update(dt);
     drawBase();
+    if (mode === 'base') RoomCrew.draw();
   }
   requestAnimationFrame(loop);
 }

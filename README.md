@@ -18,6 +18,9 @@ Open `index.html` in any web browser (double-click it).
   - **Hangar**: see your rocket being built and check on your crew.
 - **Top bar**: season and year, budget, action points, materials, and the race to Mars.
 - **Crew**: six astronauts (pilot, 2 astronauts, engineer, doctor, chef). Work makes them hungry; hungry crew work slower and get unhappy.
+- **Crew in the main room**: they walk around, blink, sometimes fart, and stop to chat. Click the speech bubble to join in. Kind answers make them happier.
+- **Sprites**: three women and three men per crew, in work clothes for their job. The USA and Soviet rockets look different.
+- **How to play**: every mini game starts with a short how-to-play box.
 - **Rewards**: after building a part, choose 1 of 3 rewards.
 - **End turn**: a new season, more money, and news about your rival.
 
@@ -26,6 +29,8 @@ Open `index.html` in any web browser (double-click it).
 - `index.html`: the page skeleton
 - `style.css`: colours and layout
 - `js/space.js`: shared drawing tools (stars, nebula, sprites)
+- `js/sprites.js`: pixel-art crew, spacesuits, rockets and parts (Mk1 to Mk3)
+- `js/roomcrew.js`: crew walking and chatting in the main room
 - `js/fuelmix.js`: the Fuel Mix mini game
 - `js/wirebrain.js`: the Wire the Brain mini game
 - `js/quickchef.js`: the Quick Chef mini game
