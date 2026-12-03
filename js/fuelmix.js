@@ -1,5 +1,5 @@
 // fuelmix.js: the FUEL MIX mini game.
-// The engine kicks the needle around. Keep it in the green section!
+// The green section moves around. Keep the needle in it!
 // Other code starts it with FuelMix.start(...) and gets the score back.
 
 const FuelMix = (function () {
@@ -10,26 +10,7 @@ const FuelMix = (function () {
   const HOLD_REPEAT = 0.18;    // ...then step again this often (seconds)
   const ZONE_MOVE_START = 1.6; // seconds between green zone moves at the start
   const ZONE_MOVE_END = 1.1;   // ...and at the end (it speeds up a little)
-  const KICK_START = 5.0;      // seconds between engine "kicks" that bump the needle
-  const KICK_END = 3.0;        // ...and at the end
 
-  // The engine sprite. Each letter is one pixel.
-  const ENGINE = [
-    '....OOOOOOOO....',
-    '....OLLLLLLO....',
-    '....OLOOOOLO....',
-    '....OLLLLLLO....',
-    '.....OOOOOO.....',
-    '......ODDO......',
-    '......ODDO......',
-    '.....ODDDDO.....',
-    '....ODDLDDDO....',
-    '...ODDDLDDDDO...',
-    '..ODDDDLDDDDDO..',
-    '.ODDDDDLDDDDDDO.',
-    'OOOOOOOOOOOOOOOO',
-  ];
-  const ENGINE_COLORS = { O: '#8a8fb0', L: '#d9dcf0', D: '#4a4f72' };
   const PIXEL = 2;
 
   const timerEl = document.getElementById('timer');
@@ -37,7 +18,7 @@ const FuelMix = (function () {
 
   // ---------- State ----------
   let running = false;
-  let time = 0, needle = 4, zone = 5, zoneTimer = 0, kickTimer = 0, greenTime = 0;
+  let time = 0, needle = 4, zone = 5, zoneTimer = 0, greenTime = 0;
   let fuelHeld = false, oxyHeld = false, fuelTimer = -2, oxyTimer = -2;
   let options = {};   // what the caller asked for (title, what to do at the end)
 
@@ -72,8 +53,7 @@ const FuelMix = (function () {
     showDialog(opts.title || 'FUEL MIX',
       '<p>Keep the needle in the <span class="green">GREEN</span> section.</p>' +
       '<p>Tap or hold <b>A</b> / <b>FUEL</b> to step left.<br>' +
-      'Tap or hold <b>D</b> / <b>OXYGEN</b> to step right.</p>' +
-      '<p class="sky">Every few seconds the engine kicks the needle one step right.</p>',
+      'Tap or hold <b>D</b> / <b>OXYGEN</b> to step right.</p>',
       [{ label: 'START TEST', onClick: begin }]);
   }
 
@@ -84,7 +64,6 @@ const FuelMix = (function () {
     needle = 4;
     zone = 5;
     zoneTimer = ZONE_MOVE_START;
-    kickTimer = KICK_START;
     greenTime = 0;
     fuelTimer = -2;
     oxyTimer = -2;
@@ -105,14 +84,6 @@ const FuelMix = (function () {
       if (zone < 0) zone = 1;                 // bounce off the ends
       if (zone > SECTIONS - 1) zone = SECTIONS - 2;
       zoneTimer = ZONE_MOVE_START + (ZONE_MOVE_END - ZONE_MOVE_START) * progress;
-    }
-
-    // Now and then the engine kicks the needle one section to the RIGHT.
-    // If it's already on the last section, it jumps back to the far left.
-    kickTimer -= dt;
-    if (kickTimer <= 0) {
-      needle = needle >= SECTIONS - 1 ? 0 : needle + 1;
-      kickTimer = KICK_START + (KICK_END - KICK_START) * progress;
     }
 
     // Your buttons: a tap moves one section, holding keeps stepping
@@ -181,10 +152,6 @@ const FuelMix = (function () {
     ctx.fillStyle = '#ffd166';
     ctx.fillRect(nx - 1, gy - 3, 2, gh + 6);
     ctx.fillRect(nx - 2, gy - 4, 4, 1);
-    ctx.fillStyle = '#ff8c42';                // fuel end
-    ctx.fillRect(gx, gy + gh + 3, 3, 3);
-    ctx.fillStyle = '#9be7ff';                // oxygen end
-    ctx.fillRect(gx + gw - 3, gy + gh + 3, 3, 3);
 
     // Words on top
     timerEl.textContent = running ? Math.ceil(TEST_LENGTH - time) : TEST_LENGTH;

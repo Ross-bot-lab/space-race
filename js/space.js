@@ -86,3 +86,21 @@ function drawSprite(sprite, colors, left, top, size) {
     }
   }
 }
+
+// The rocket engine sprite, used by Fuel Mix and on the workbench
+const ENGINE = [
+  '....OOOOOOOO....',
+  '....OLLLLLLO....',
+  '....OLOOOOLO....',
+  '....OLLLLLLO....',
+  '.....OOOOOO.....',
+  '......ODDO......',
+  '......ODDO......',
+  '.....ODDDDO.....',
+  '....ODDLDDDO....',
+  '...ODDDLDDDDO...',
+  '..ODDDDLDDDDDO..',
+  '.ODDDDDLDDDDDDO.',
+  'OOOOOOOOOOOOOOOO',
+];
+const ENGINE_COLORS = { O: '#8a8fb0', L: '#d9dcf0', D: '#4a4f72' };

@@ -139,89 +139,215 @@ function startGame(countryKey) {
     `<p>You lead the <span class="gold">${game.me.name}</span> space program.</p>` +
     `<p>Your rival is the <span class="red">${game.rival.name}</span>.</p>` +
     '<p class="sky">Each season you get 4 actions. Visit the Supply Depot for materials, ' +
-    'then build your first engine in the Workshop.</p>',
+    'then build your first engine at the Workshop bench.</p>',
     [{ label: "LET'S GO", onClick: hideDialog }]);
 }
 
-// ---------- 6. The space centre and its buildings ----------
-// Only the buildings you have are shown. More will appear as you progress.
-const BUILDINGS = [
-  { id: 'workshop', name: 'WORKSHOP', x: 12, y: 50, w: 42, h: 30, roof: '#3b6dff', open: openWorkshop },
-  { id: 'depot',    name: 'SUPPLY DEPOT', x: 62, y: 56, w: 36, h: 24, roof: '#ff8c42', open: openDepot },
-  { id: 'arcade',   name: 'ARCADE', x: 106, y: 50, w: 42, h: 30, roof: '#9b5cff', open: openArcade },
+// ---------- 6. The space centre: one big room with stations ----------
+// Only the stations you have are shown. More will appear as you progress.
+// x, y, w, h is the clickable area on the 160 x 120 canvas.
+const STATIONS = [
+  { id: 'workshop', name: 'WORKSHOP', x: 6, y: 46, w: 52, h: 50, open: openWorkshop },
+  { id: 'depot',    name: 'SUPPLY DEPOT', x: 64, y: 56, w: 36, h: 40, open: openDepot },
+  { id: 'arcade',   name: 'ARCADE', x: 110, y: 40, w: 30, h: 56, open: openArcade },
 ];
 
-// Make a clickable button over each building
+// Make a clickable button over each station
 (function makeHotspots() {
   const holder = document.getElementById('hotspots');
-  for (const b of BUILDINGS) {
+  for (const s of STATIONS) {
     const btn = document.createElement('button');
     btn.className = 'hotspot';
-    btn.style.left = (b.x / W * 100) + '%';
-    btn.style.top = ((b.y - 8) / H * 100) + '%';
-    btn.style.width = (b.w / W * 100) + '%';
-    btn.style.height = ((b.h + 8) / H * 100) + '%';
-    btn.innerHTML = `<span>${b.name}</span>`;
-    btn.setAttribute('aria-label', 'Enter the ' + b.name.toLowerCase());
-    btn.addEventListener('click', () => { if (dialog.hidden) b.open(); });
+    btn.style.left = (s.x / W * 100) + '%';
+    btn.style.top = (s.y / H * 100) + '%';
+    btn.style.width = (s.w / W * 100) + '%';
+    btn.style.height = (s.h / H * 100) + '%';
+    btn.innerHTML = `<span>${s.name}</span>`;
+    btn.setAttribute('aria-label', 'Go to the ' + s.name.toLowerCase());
+    btn.addEventListener('click', () => { if (dialog.hidden) s.open(); });
     holder.appendChild(btn);
   }
 })();
 
-// The ground, drawn once with a few random speckles
-const ground = document.createElement('canvas');
-ground.width = W;
-ground.height = H;
-(function drawGround() {
-  const g = ground.getContext('2d');
-  g.fillStyle = '#1c2433';
-  g.fillRect(0, 36, W, H - 36);
-  for (let i = 0; i < 260; i++) {
-    g.fillStyle = Math.random() < 0.5 ? '#232d40' : '#161c29';
-    g.fillRect(Math.floor(Math.random() * W), 37 + Math.floor(Math.random() * (H - 37)), 1, 1);
+// A wooden crate sprite
+const CRATE = [
+  'OOOOOOOOOO',
+  'OBBBBBBBBO',
+  'OBOBBBBOBO',
+  'OBBOBBOBBO',
+  'OBBBOOBBBO',
+  'OBBOBBOBBO',
+  'OBOBBBBOBO',
+  'OOOOOOOOOO',
+];
+const CRATE_COLORS = { O: '#5a3a1e', B: '#a0682f' };
+
+// A small spanner sprite for the tool wall
+const SPANNER = [
+  'L.L',
+  'LLL',
+  '.L.',
+  '.L.',
+  '.L.',
+  'LLL',
+];
+const TOOL_COLORS = { L: '#c9cde0' };
+
+// The room's walls and floor are drawn once onto a hidden canvas.
+// We leave a big window in the wall so we can see space behind it.
+const room = document.createElement('canvas');
+room.width = W;
+room.height = H;
+const WINDOW = { x: 44, y: 10, w: 72, h: 30 };
+(function drawRoom() {
+  const r = room.getContext('2d');
+  // Ceiling
+  r.fillStyle = '#121527';
+  r.fillRect(0, 0, W, 6);
+  // Back wall, with a cut-out for the window
+  r.fillStyle = '#2a2f48';
+  r.fillRect(0, 6, W, 68);
+  r.clearRect(WINDOW.x, WINDOW.y, WINDOW.w, WINDOW.h);
+  // Wall panels: thin darker lines every 20 pixels
+  r.fillStyle = '#23283e';
+  for (let x = 0; x < W; x += 20) {
+    if (x > WINDOW.x - 2 && x < WINDOW.x + WINDOW.w + 2) continue;
+    r.fillRect(x, 6, 1, 68);
   }
-  g.fillStyle = '#2b3650';                     // the horizon line
-  g.fillRect(0, 36, W, 1);
-  g.fillStyle = '#3a4560';                     // a road along the front
-  g.fillRect(0, 96, W, 6);
-  g.fillStyle = '#ffd166';
-  for (let x = 2; x < W; x += 8) g.fillRect(x, 99, 4, 1);
+  // Window frame and cross bars
+  r.fillStyle = '#5a6684';
+  r.fillRect(WINDOW.x - 2, WINDOW.y - 2, WINDOW.w + 4, 2);
+  r.fillRect(WINDOW.x - 2, WINDOW.y + WINDOW.h, WINDOW.w + 4, 3);
+  r.fillRect(WINDOW.x - 2, WINDOW.y, 2, WINDOW.h);
+  r.fillRect(WINDOW.x + WINDOW.w, WINDOW.y, 2, WINDOW.h);
+  r.fillRect(WINDOW.x + WINDOW.w / 2 - 1, WINDOW.y, 2, WINDOW.h);
+  // Skirting board where the wall meets the floor
+  r.fillStyle = '#3b2d7a';
+  r.fillRect(0, 72, W, 2);
+  // Floor: checker tiles
+  for (let y = 74; y < H; y += 8) {
+    for (let x = 0; x < W; x += 8) {
+      r.fillStyle = ((x + y) / 8) % 2 === 0 ? '#262b3d' : '#2e3449';
+      r.fillRect(x, y, 8, 8);
+    }
+  }
+  // Mars poster on the right of the wall: the goal!
+  r.fillStyle = '#0b0f1a';
+  r.fillRect(126, 12, 26, 30);
+  r.fillStyle = '#1b1240';
+  r.fillRect(127, 13, 24, 28);
+  for (let y = -7; y <= 7; y++) {
+    for (let x = -7; x <= 7; x++) {
+      if (x * x + y * y <= 49) {
+        r.fillStyle = (x + y) % 3 === 0 ? '#b5482a' : '#d9653b';
+        r.fillRect(139 + x, 24 + y, 1, 1);
+      }
+    }
+  }
+  r.fillStyle = '#ffd166';
+  r.fillRect(131, 35, 16, 2);              // a little title line under Mars
+  // Tool wall behind the workbench
+  r.fillStyle = '#4a3a2a';
+  r.fillRect(10, 48, 44, 20);
+  r.fillStyle = '#5c4a36';
+  for (let y = 50; y < 68; y += 4) for (let x = 12; x < 54; x += 4) r.fillRect(x, y, 1, 1);
 })();
 
-function drawBuilding(b) {
-  const doorX = b.x + Math.floor(b.w / 2) - 4;
-  ctx.fillStyle = '#0b0f1a';                   // outline
-  ctx.fillRect(b.x - 1, b.y - 7, b.w + 2, b.h + 8);
-  ctx.fillStyle = '#5a6684';                   // walls
-  ctx.fillRect(b.x, b.y, b.w, b.h);
-  ctx.fillStyle = '#6d7a9c';                   // wall highlight
-  ctx.fillRect(b.x, b.y, b.w, 2);
-  ctx.fillStyle = b.roof;                      // roof
-  ctx.fillRect(b.x, b.y - 6, b.w, 6);
-  ctx.fillStyle = '#ffffff33';
-  ctx.fillRect(b.x, b.y - 6, b.w, 1);
-  ctx.fillStyle = '#ffd166';                   // lit windows
-  for (let wx = b.x + 4; wx < b.x + b.w - 4; wx += 8) {
-    if (wx + 4 > doorX && wx < doorX + 8) continue;
-    ctx.fillRect(wx, b.y + 6, 4, 4);
-  }
-  ctx.fillStyle = '#0b0f1a';                   // doorway
-  ctx.fillRect(doorX, b.y + b.h - 12, 8, 12);
+function drawRoomFurniture() {
+  // ---- Workshop: tools on the wall, a bench, an engine on the bench ----
+  drawSprite(SPANNER, TOOL_COLORS, 14, 51, 1);
+  drawSprite(SPANNER, TOOL_COLORS, 20, 51, 1);
+  ctx.fillStyle = '#e05d5d';               // a hammer
+  ctx.fillRect(46, 51, 5, 2);
+  ctx.fillStyle = '#8a6a4a';
+  ctx.fillRect(48, 53, 1, 6);
+  ctx.fillStyle = '#ffd166';               // a blueprint pinned up
+  ctx.fillRect(27, 51, 14, 10);
+  ctx.fillStyle = '#3b6dff';
+  ctx.fillRect(28, 52, 12, 8);
   ctx.fillStyle = '#9be7ff';
-  ctx.fillRect(doorX, b.y + b.h - 12, 8, 1);
-  ctx.fillStyle = '#3a4560';                   // path to the road
-  ctx.fillRect(doorX + 1, b.y + b.h, 6, 96 - (b.y + b.h));
+  ctx.fillRect(30, 54, 8, 1);
+  ctx.fillRect(33, 55, 2, 4);
+  // bench top and legs
+  ctx.fillStyle = '#7a5230';
+  ctx.fillRect(8, 78, 48, 4);
+  ctx.fillStyle = '#5a3a1e';
+  ctx.fillRect(8, 82, 48, 1);
+  ctx.fillRect(10, 83, 3, 12);
+  ctx.fillRect(51, 83, 3, 12);
+  // the engine on the bench (grey if you haven't built one yet)
+  if (game && game.engine) {
+    drawSprite(ENGINE, ENGINE_COLORS, 24, 65, 1);
+  } else {
+    ctx.fillStyle = '#3a4560';             // an empty stand
+    ctx.fillRect(26, 74, 12, 4);
+  }
+
+  // ---- Supply depot: a desk with stacked crates and a clipboard ----
+  drawSprite(CRATE, CRATE_COLORS, 66, 70, 1);
+  drawSprite(CRATE, CRATE_COLORS, 77, 70, 1);
+  drawSprite(CRATE, CRATE_COLORS, 71, 62, 1);
+  ctx.fillStyle = '#6d7a9c';               // desk
+  ctx.fillRect(64, 78, 36, 4);
+  ctx.fillStyle = '#4a5470';
+  ctx.fillRect(64, 82, 36, 13);
+  ctx.fillStyle = '#3a4560';
+  ctx.fillRect(66, 85, 14, 1);
+  ctx.fillRect(84, 85, 14, 1);
+  ctx.fillStyle = '#e8e6ff';               // clipboard
+  ctx.fillRect(89, 73, 7, 5);
+  ctx.fillStyle = '#8a8fb0';
+  ctx.fillRect(90, 74, 5, 1);
+  ctx.fillRect(90, 76, 4, 1);
+
+  // ---- Arcade: a tall cabinet with a glowing screen ----
+  ctx.fillStyle = '#0b0f1a';
+  ctx.fillRect(113, 41, 24, 55);
+  ctx.fillStyle = '#5b2fb0';
+  ctx.fillRect(114, 42, 22, 53);
+  ctx.fillStyle = '#9b5cff';
+  ctx.fillRect(114, 42, 22, 5);            // light-up sign on top
+  ctx.fillStyle = '#ffd166';
+  ctx.fillRect(118, 44, 14, 1);
+  ctx.fillStyle = '#07041a';               // the screen
+  ctx.fillRect(116, 50, 18, 14);
+  // a tiny Fuel Mix bar playing on the screen
+  const t = performance.now() / 1000;
+  const zone = Math.floor((Math.sin(t * 0.8) + 1) * 3.5);
+  ctx.fillStyle = '#1b1240';
+  ctx.fillRect(117, 56, 16, 3);
+  ctx.fillStyle = '#3ddc84';
+  ctx.fillRect(117 + zone * 2, 56, 2, 3);
+  ctx.fillStyle = '#ffd166';
+  ctx.fillRect(117 + Math.floor((Math.sin(t * 0.8 + 0.4) + 1) * 3.5) * 2, 55, 1, 5);
+  ctx.fillStyle = '#3b2d7a';               // control panel
+  ctx.fillRect(114, 67, 22, 6);
+  ctx.fillStyle = '#e05d5d';               // joystick and buttons
+  ctx.fillRect(118, 65, 2, 3);
+  ctx.fillStyle = '#ffd166';
+  ctx.fillRect(126, 69, 2, 2);
+  ctx.fillStyle = '#9be7ff';
+  ctx.fillRect(130, 69, 2, 2);
+
+  // ---- Your country's banner on the wall ----
+  ctx.fillStyle = '#c9c9d9';
+  ctx.fillRect(8, 12, 22, 1);
+  ctx.fillStyle = game ? game.me.color : '#ffffff';
+  ctx.fillRect(10, 13, 18, 20);
+  ctx.fillStyle = '#ffd166';
+  ctx.fillRect(17, 20, 4, 4);              // a gold emblem
+  ctx.fillRect(10, 33, 3, 3);
+  ctx.fillRect(25, 33, 3, 3);
+
+  // ---- Ceiling lights ----
+  ctx.fillStyle = '#fff3b0';
+  for (const x of [24, 80, 136]) ctx.fillRect(x - 6, 6, 12, 1);
 }
 
 function drawBase() {
-  drawSpace();
-  ctx.drawImage(ground, 0, 0);
-  for (const b of BUILDINGS) drawBuilding(b);
-  // A flag pole with your country's colour
-  ctx.fillStyle = '#c9c9d9';
-  ctx.fillRect(4, 104, 1, 14);
-  ctx.fillStyle = game ? game.me.color : '#ffffff';
-  ctx.fillRect(5, 104, 7, 5);
+  drawSpace();                 // space shows through the window
+  ctx.drawImage(room, 0, 0);
+  drawRoomFurniture();
 }
 
 // ---------- 7. Inside the rooms ----------
