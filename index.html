@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<!--
+  index.html: the "skeleton" of the game page.
+  The browser reads this file first. It loads the look (style.css)
+  and the brains (game.js).
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Space Race: Fuel Mix</title>
+  <!-- A free pixel-style font from Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="game">
+    <!-- The canvas is where we draw the stars, the engine and the flame -->
+    <canvas id="screen" width="160" height="120"></canvas>
+
+    <!-- The words on top of the picture (heads-up display) -->
+    <div id="hud">
+      <div id="title">ENGINE TEST: FUEL MIX</div>
+      <div id="timer">30</div>
+      <div id="quality">MIX 0%</div>
+    </div>
+
+    <!-- Start and results screen -->
+    <div id="panel">
+      <h1>FUEL MIX</h1>
+      <p>Keep the needle in the <span class="green">GREEN</span> zone.</p>
+      <p>Hold <b>A</b> or <b>FUEL</b> to push it left.<br>
+         Hold <b>D</b> or <b>OXYGEN</b> to push it right.</p>
+      <p id="result"></p>
+      <button id="start">START TEST</button>
+    </div>
+
+    <!-- Big buttons for touch screens (phones and tablets) -->
+    <div id="controls">
+      <button id="fuelBtn">&#9664; FUEL</button>
+      <button id="oxyBtn">OXYGEN &#9654;</button>
+    </div>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>
