@@ -115,6 +115,7 @@ function setMode(newMode) {
   document.getElementById('crewSpots').hidden = mode !== 'hangar';
   document.getElementById('backArrow').hidden = mode !== 'hangar';
   if (!inBase) document.getElementById('chatSpot').hidden = true;
+  if (game && game.test && mode === 'base') game.ap = ACTION_POINTS;   // test mode: actions never run out
   if (game) renderTopBar();
 }
 
@@ -144,7 +145,32 @@ function showCountryPicker() {
     [
       { label: '<span class="flag usa"></span>USA', onClick: () => startGame('usa') },
       { label: '<span class="flag ussr"></span>SOVIET UNION', onClick: () => startGame('ussr') },
+      { label: 'TEST MODE', onClick: showTestPicker },
     ]);
+}
+
+// TEST MODE: for trying things out quickly. You start with every part built,
+// lots of money and materials, food, and a well-fed, happy crew.
+function showTestPicker() {
+  showDialog('TEST MODE',
+    '<p>Start with everything ready: all rocket parts built, lots of money and materials, and plenty of food.</p>' +
+    '<p class="sky">Good for testing launch day or anything else. Which country?</p>',
+    [
+      { label: '<span class="flag usa"></span>USA', onClick: () => startTestGame('usa') },
+      { label: '<span class="flag ussr"></span>SOVIET UNION', onClick: () => startTestGame('ussr') },
+      { label: 'BACK', onClick: showCountryPicker },
+    ]);
+}
+function startTestGame(countryKey) {
+  newGame(countryKey);
+  game.test = true;
+  game.budget = 9000;
+  game.materials = { metal: 30, fuel: 30, electronics: 30 };
+  for (const k of ['engine', 'guidance', 'tank']) game.parts[k] = { quality: 75, launches: 9 };
+  game.progress = 15;
+  for (let i = 0; i < 6; i++) game.food.push({ made: 0 });
+  setMode('base');
+  hideDialog();
 }
 
 function startGame(countryKey) {
