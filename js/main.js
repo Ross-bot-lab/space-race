@@ -618,9 +618,12 @@ const MEAL_FILLS = 40;         // how much one meal fills someone up
 const FOOD_GOES_OFF = 2;       // meals go off after this many seasons
 const SEASON_HUNGER = 15;      // everyone gets this much hungrier each season
 
+// Who is a woman in each crew (everyone else is a man)
+const WOMEN = ['MAE PORTER', 'DR RUTH CALDER', 'VALYA SOKOLOVA', 'DR IRINA PETROVA'];
 function makeCrew(countryKey) {
   return Object.keys(ROLES).map((role) => ({
     role, name: CREW_NAMES[countryKey][role], full: 100, mood: 100, jobs: 0,
+    woman: WOMEN.includes(CREW_NAMES[countryKey][role]),
   }));
 }
 function crewMember(role) { return game.crew.find((c) => c.role === role); }
@@ -731,7 +734,7 @@ function showCrewCard(c) {
   const status = isHungry(c) ? '<span class="red">HUNGRY: works slower</span>' :
     c.full < 60 ? '<span class="gold">PECKISH: will need food soon</span>' : '<span class="green">WELL FED: working well</span>';
   showDialog(c.name,
-    `<p class="sky">${ROLES[c.role].title}</p>` +
+    `<p class="sky">${ROLES[c.role].title} &middot; ${c.woman ? 'WOMAN' : 'MAN'}</p>` +
     `<p>${ROLES[c.role].job}</p>` +
     `<p>FOOD <span class="gold">${c.full}%</span> &middot; MOOD <span class="gold">${c.mood}%</span> &middot; JOBS DONE <span class="gold">${c.jobs}</span></p>` +
     `<p>${status}</p>` +
