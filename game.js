@@ -16,10 +16,13 @@ const startBtn = document.getElementById('start');
 
 // Numbers you can tweak to make the game easier or harder
 const TEST_LENGTH = 30;      // seconds the engine test lasts
-const ZONE_HALF_WIDTH = 0.1; // half the width of the green zone (0 to 1 scale)
-const PUSH_SPEED = 0.55;     // how fast your buttons move the needle
-const START_SHAKE = 0.25;    // how hard the engine shakes at the start
-const END_SHAKE = 0.6;       // how hard it shakes at the end
+const SECTIONS = 10;         // the bar is split into this many sections
+const FIRST_REPEAT = 0.35;   // when you hold a button: wait this long before the 2nd step
+const HOLD_REPEAT = 0.18;    // ...then step again this often (seconds)
+const ZONE_MOVE_START = 1.6; // seconds between green zone moves at the start
+const ZONE_MOVE_END = 1.1;   // ...and at the end (it speeds up a little)
+const KICK_START = 5.0;      // seconds between engine "kicks" that bump the needle
+const KICK_END = 3.0;        // ...and at the end
 
 // Colours, chosen to feel "spacey"
 const COLORS = {
@@ -36,12 +39,15 @@ const COLORS = {
 // ---------- 2. The game's state (everything that changes) ----------
 let state = 'menu';   // 'menu', 'playing' or 'done'
 let time = 0;         // seconds since the test started
-let needle = 0.5;     // where the needle is, from 0 (all fuel) to 1 (all oxygen)
-let drift = 0;        // the engine's slow push on the needle
+let needle = 4;       // which section the needle is in: 0 (all fuel) to 9 (all oxygen)
+let zone = 5;         // which section is green
+let zoneTimer = 0;    // counts down to the green zone's next move
+let kickTimer = 0;    // counts down to the engine's next kick
 let greenTime = 0;    // seconds spent inside the green zone
-let zone = 0.5;       // centre of the green zone
 let fuelHeld = false;
 let oxyHeld = false;
+let fuelTimer = -2;   // counts down to the next step while FUEL is held
+let oxyTimer = -2;     // same for OXYGEN
 
 // ---------- 3. Stars and nebula for the background ----------
 const stars = [];
@@ -139,8 +145,10 @@ startBtn.addEventListener('click', startTest);
 function startTest() {
   state = 'playing';
   time = 0;
-  needle = 0.5;
-  drift = 0;
+  needle = 4;
+  zone = 5;
+  zoneTimer = ZONE_MOVE_START;
+  kickTimer = KICK_START;
   greenTime = 0;
   panel.classList.add('hidden');
 }
@@ -159,21 +167,34 @@ function update(dt) {
   time += dt;
   const progress = Math.min(time / TEST_LENGTH, 1);
 
-  // The green zone wanders slowly, made from two wavy motions
-  zone = 0.5 + 0.22 * Math.sin(time * 0.5) + 0.08 * Math.sin(time * 1.7);
+  // The green zone hops one section left or right every few seconds
+  zoneTimer -= dt;
+  if (zoneTimer <= 0) {
+    zone += Math.random() < 0.5 ? -1 : 1;
+    if (zone < 0) zone = 1;                 // bounce off the ends
+    if (zone > SECTIONS - 1) zone = SECTIONS - 2;
+    zoneTimer = ZONE_MOVE_START + (ZONE_MOVE_END - ZONE_MOVE_START) * progress;
+  }
 
-  // The engine shakes more as the test goes on
-  const shake = START_SHAKE + (END_SHAKE - START_SHAKE) * progress;
-  drift += (Math.random() - 0.5) * shake * 4 * dt;   // random nudges
-  drift *= 0.98;                                     // but it calms a little
-  needle += drift * dt + (Math.random() - 0.5) * shake * 0.05;
+  // Now and then the engine kicks and bumps the needle one section
+  kickTimer -= dt;
+  if (kickTimer <= 0) {
+    needle += Math.random() < 0.5 ? -1 : 1;
+    kickTimer = KICK_START + (KICK_END - KICK_START) * progress;
+  }
 
-  // Your buttons
-  if (fuelHeld) needle -= PUSH_SPEED * dt;
-  if (oxyHeld) needle += PUSH_SPEED * dt;
-  needle = Math.max(0, Math.min(1, needle));
+  // Your buttons: a tap moves one section, holding keeps stepping
+  if (fuelHeld) {
+    fuelTimer -= dt;
+    if (fuelTimer <= 0) { needle -= 1; fuelTimer = fuelTimer < -1 ? FIRST_REPEAT : HOLD_REPEAT; }
+  } else fuelTimer = -2;                    // -2 means "just pressed": step straight away
+  if (oxyHeld) {
+    oxyTimer -= dt;
+    if (oxyTimer <= 0) { needle += 1; oxyTimer = oxyTimer < -1 ? FIRST_REPEAT : HOLD_REPEAT; }
+  } else oxyTimer = -2;
+  needle = Math.max(0, Math.min(SECTIONS - 1, needle));
 
-  if (Math.abs(needle - zone) <= ZONE_HALF_WIDTH) greenTime += dt;
+  if (needle === zone) greenTime += dt;
 
   if (time >= TEST_LENGTH) finishTest();
 }
@@ -211,8 +232,8 @@ function draw() {
   }
 
   // How well are we doing right now? (0 = bad, 1 = perfect)
-  const off = Math.abs(needle - zone);
-  const good = state === 'playing' ? Math.max(0, 1 - off / 0.35) : 0.6;
+  const off = Math.abs(needle - zone);      // how many sections away from green
+  const good = state === 'playing' ? Math.max(0, 1 - off / 3) : 0.6;
 
   // Engine (shakes a pixel or two while running)
   const shakeX = state === 'playing' ? Math.round((Math.random() - 0.5) * 2) : 0;
@@ -243,10 +264,12 @@ function draw() {
   ctx.fillRect(gx - 1, gy - 1, gw + 2, gh + 2);
   ctx.fillStyle = COLORS.gaugeBack;
   ctx.fillRect(gx, gy, gw, gh);
+  const cell = gw / SECTIONS;               // 12 pixels per section
   ctx.fillStyle = COLORS.green;
-  const zx = gx + (zone - ZONE_HALF_WIDTH) * gw;
-  ctx.fillRect(Math.round(zx), gy, Math.round(ZONE_HALF_WIDTH * 2 * gw), gh);
-  const nx = Math.round(gx + needle * gw);
+  ctx.fillRect(gx + zone * cell, gy, cell, gh);
+  ctx.fillStyle = COLORS.gaugeEdge;         // little lines between sections
+  for (let i = 1; i < SECTIONS; i++) ctx.fillRect(gx + i * cell, gy, 1, gh);
+  const nx = Math.round(gx + needle * cell + cell / 2);
   ctx.fillStyle = COLORS.needle;
   ctx.fillRect(nx - 1, gy - 3, 2, gh + 6);
   ctx.fillRect(nx - 2, gy - 4, 4, 1);
