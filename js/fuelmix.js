@@ -53,12 +53,15 @@ const FuelMix = (function () {
     showDialog(opts.title || 'FUEL MIX',
       '<p>Keep the needle in the <span class="green">GREEN</span> section.</p>' +
       '<p>Tap or hold <b>A</b> / <b>FUEL</b> to step left.<br>' +
-      'Tap or hold <b>D</b> / <b>OXYGEN</b> to step right.</p>',
+      'Tap or hold <b>D</b> / <b>OXYGEN</b> to step right.</p>' +
+      (opts.hungry ? '<p class="red">Your engineer is hungry and works slower: the green zone moves faster!</p>' : ''),
       [{ label: 'START TEST', onClick: begin }]);
   }
 
+  let speed = 1;          // 1 = normal; bigger = the green zone moves faster
   function begin() {
     hideDialog();
+    speed = options.hungry ? 1.35 : 1;
     document.getElementById('hudTitle').textContent = 'ENGINE TEST: FUEL MIX';
     running = true;
     time = 0;
@@ -84,7 +87,7 @@ const FuelMix = (function () {
       zone += Math.random() < 0.5 ? -1 : 1;
       if (zone < 0) zone = 1;                 // bounce off the ends
       if (zone > SECTIONS - 1) zone = SECTIONS - 2;
-      zoneTimer = ZONE_MOVE_START + (ZONE_MOVE_END - ZONE_MOVE_START) * progress;
+      zoneTimer = (ZONE_MOVE_START + (ZONE_MOVE_END - ZONE_MOVE_START) * progress) / speed;
     }
 
     // Your buttons: a tap moves one section, holding keeps stepping

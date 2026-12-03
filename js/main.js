@@ -42,7 +42,7 @@ const RIVAL_NEWS = [
 ];
 
 // ---------- 2. The game's state (everything that changes) ----------
-let mode = 'pick';      // 'pick', 'base' or 'fuelmix'
+let mode = 'pick';      // 'pick', 'base', 'hangar', or a mini game: 'fuelmix', 'wire', 'chef'
 let game = null;        // filled in when you pick a country
 
 function newGame(countryKey) {
@@ -50,6 +50,7 @@ function newGame(countryKey) {
   const rivalKey = countryKey === 'usa' ? 'ussr' : 'usa';
   game = {
     me: me,
+    countryKey: countryKey,
     rival: COUNTRIES[rivalKey],
     turn: 0,                            // 0 = Spring 1957
     budget: me.startBudget,
@@ -59,6 +60,8 @@ function newGame(countryKey) {
     progress: 0,                        // your progress to Mars, 0 to 100
     rivalProgress: 0,                   // your rival's progress to Mars
     newsIndex: 0,
+    crew: makeCrew(countryKey),         // your six crew members
+    food: [],                           // meals ready to eat
   };
   document.documentElement.style.setProperty('--you', me.color);
   document.documentElement.style.setProperty('--rival', game.rival.color);
@@ -102,8 +105,10 @@ function setMode(newMode) {
   document.getElementById('topbar').hidden = mode === 'pick';
   document.getElementById('baseBar').hidden = !inBase;
   document.getElementById('hotspots').hidden = !inBase;
-  document.getElementById('hud').hidden = mode !== 'fuelmix' && mode !== 'wire';
+  document.getElementById('hud').hidden = !['fuelmix', 'wire', 'chef'].includes(mode);
   document.getElementById('controls').hidden = mode !== 'fuelmix';
+  document.getElementById('chefControls').hidden = mode !== 'chef';
+  document.getElementById('hangarPanel').hidden = mode !== 'hangar';
   if (game) renderTopBar();
 }
 
@@ -113,7 +118,8 @@ function renderTopBar() {
   document.getElementById('ap').textContent =
     'ACTIONS ' + '■'.repeat(game.ap) + '□'.repeat(ACTION_POINTS - game.ap);
   document.getElementById('materials').innerHTML = Object.keys(MATERIAL_NAMES)
-    .map((m) => `<span>${MATERIAL_NAMES[m]} <b>${game.materials[m]}</b></span>`).join('');
+    .map((m) => `<span>${MATERIAL_NAMES[m]} <b>${game.materials[m]}</b></span>`).join('') +
+    `<span>FOOD <b>${game.food.length}</b></span>`;
   // The bar: your ship and your rival's colour, from 0% to 100% of the way to Mars
   document.getElementById('ship').style.left = `calc(${game.progress}% - ${game.progress / 100 * 20}px)`;
   document.getElementById('rivalFill').style.width = game.rivalProgress + '%';
@@ -138,7 +144,9 @@ function startGame(countryKey) {
     `<p>You lead the <span class="gold">${game.me.name}</span> space program.</p>` +
     `<p>Your rival is the <span class="red">${game.rival.name}</span>.</p>` +
     '<p class="sky">Each season you get 4 actions. Visit the Supply Depot for materials, ' +
-    'then build your rocket\'s engine and guidance computer at the Workshop bench.</p>',
+    'then build your rocket\'s engine and guidance computer at the Workshop bench.</p>' +
+    '<p>Your crew of six gets hungry as they work. Cook and feed them at the Canteen, ' +
+    'and check on them in the Hangar.</p>',
     [{ label: "LET'S GO", onClick: hideDialog }]);
 }
 
@@ -146,9 +154,11 @@ function startGame(countryKey) {
 // Only the stations you have are shown. More will appear as you progress.
 // x, y, w, h is the clickable area on the 160 x 120 canvas.
 const STATIONS = [
-  { id: 'workshop', name: 'WORKSHOP', x: 6, y: 46, w: 52, h: 50, open: openWorkshop },
-  { id: 'depot',    name: 'SUPPLY DEPOT', x: 64, y: 56, w: 36, h: 40, open: openDepot },
-  { id: 'arcade',   name: 'ARCADE', x: 110, y: 40, w: 30, h: 56, open: openArcade },
+  { id: 'workshop', name: 'WORKSHOP', x: 2, y: 46, w: 44, h: 50, open: openWorkshop },
+  { id: 'depot',    name: 'SUPPLY DEPOT', x: 47, y: 56, w: 30, h: 40, open: openDepot },
+  { id: 'canteen',  name: 'CANTEEN', x: 79, y: 50, w: 30, h: 46, open: openCanteen },
+  { id: 'arcade',   name: 'ARCADE', x: 110, y: 40, w: 22, h: 56, open: openArcade },
+  { id: 'hangar',   name: 'HANGAR', x: 134, y: 14, w: 24, h: 58, open: openHangar },
 ];
 
 // Make a clickable button over each station
@@ -197,7 +207,7 @@ const TOOL_COLORS = { L: '#c9cde0' };
 const room = document.createElement('canvas');
 room.width = W;
 room.height = H;
-const WINDOW = { x: 44, y: 10, w: 72, h: 30 };
+const WINDOW = { x: 34, y: 10, w: 70, h: 30 };
 (function drawRoom() {
   const r = room.getContext('2d');
   // Ceiling
@@ -213,7 +223,7 @@ const WINDOW = { x: 44, y: 10, w: 72, h: 30 };
     if (x > WINDOW.x - 2 && x < WINDOW.x + WINDOW.w + 2) continue;
     r.fillRect(x, 6, 1, 68);
   }
-  // Window frame and cross bars
+  // Window frame and cross bar
   r.fillStyle = '#5a6684';
   r.fillRect(WINDOW.x - 2, WINDOW.y - 2, WINDOW.w + 4, 2);
   r.fillRect(WINDOW.x - 2, WINDOW.y + WINDOW.h, WINDOW.w + 4, 3);
@@ -230,136 +240,198 @@ const WINDOW = { x: 44, y: 10, w: 72, h: 30 };
       r.fillRect(x, y, 8, 8);
     }
   }
-  // Mars poster on the right of the wall: the goal!
+  // Mars poster above the arcade: the goal!
   r.fillStyle = '#0b0f1a';
-  r.fillRect(126, 12, 26, 30);
+  r.fillRect(111, 8, 20, 28);
   r.fillStyle = '#1b1240';
-  r.fillRect(127, 13, 24, 28);
-  for (let y = -7; y <= 7; y++) {
-    for (let x = -7; x <= 7; x++) {
-      if (x * x + y * y <= 49) {
+  r.fillRect(112, 9, 18, 26);
+  for (let y = -6; y <= 6; y++) {
+    for (let x = -6; x <= 6; x++) {
+      if (x * x + y * y <= 36) {
         r.fillStyle = (x + y) % 3 === 0 ? '#b5482a' : '#d9653b';
-        r.fillRect(139 + x, 24 + y, 1, 1);
+        r.fillRect(121 + x, 19 + y, 1, 1);
       }
     }
   }
   r.fillStyle = '#ffd166';
-  r.fillRect(131, 35, 16, 2);              // a little title line under Mars
+  r.fillRect(115, 29, 12, 2);
   // Tool wall behind the workbench
   r.fillStyle = '#4a3a2a';
-  r.fillRect(10, 48, 44, 20);
+  r.fillRect(6, 48, 38, 20);
   r.fillStyle = '#5c4a36';
-  for (let y = 50; y < 68; y += 4) for (let x = 12; x < 54; x += 4) r.fillRect(x, y, 1, 1);
+  for (let y = 50; y < 68; y += 4) for (let x = 8; x < 44; x += 4) r.fillRect(x, y, 1, 1);
+  // Utensil rack behind the canteen
+  r.fillStyle = '#8a8fb0';
+  r.fillRect(82, 52, 26, 1);
+  for (const x of [85, 91, 97, 103]) r.fillRect(x, 53, 1, 5);
+  r.fillStyle = '#5a3a1e';                 // a shelf for finished meals
+  r.fillRect(82, 64, 26, 2);
+  // The big hangar door on the right
+  r.fillStyle = '#0b0f1a';
+  r.fillRect(133, 13, 26, 61);
+  r.fillStyle = '#4a5470';
+  r.fillRect(135, 19, 22, 53);
+  r.fillStyle = '#3a4560';
+  for (let y = 22; y < 72; y += 4) r.fillRect(135, y, 22, 1);
+  for (let x = 135; x < 157; x += 4) {     // yellow and black warning stripes
+    r.fillStyle = (x / 4) % 2 === 0 ? '#ffd166' : '#0b0f1a';
+    r.fillRect(x, 14, 4, 4);
+  }
 })();
 
 function drawRoomFurniture() {
-  // ---- Workshop: tools on the wall, a bench, an engine on the bench ----
+  const t = performance.now() / 1000;
+
+  // ---- Workshop: tools on the wall, a bench, the parts you've built ----
+  drawSprite(SPANNER, TOOL_COLORS, 9, 51, 1);
   drawSprite(SPANNER, TOOL_COLORS, 14, 51, 1);
-  drawSprite(SPANNER, TOOL_COLORS, 20, 51, 1);
-  ctx.fillStyle = '#e05d5d';               // a hammer
-  ctx.fillRect(46, 51, 5, 2);
-  ctx.fillStyle = '#8a6a4a';
-  ctx.fillRect(48, 53, 1, 6);
   ctx.fillStyle = '#ffd166';               // a blueprint pinned up
-  ctx.fillRect(27, 51, 14, 10);
+  ctx.fillRect(20, 51, 14, 10);
   ctx.fillStyle = '#3b6dff';
-  ctx.fillRect(28, 52, 12, 8);
+  ctx.fillRect(21, 52, 12, 8);
   ctx.fillStyle = '#9be7ff';
-  ctx.fillRect(30, 54, 8, 1);
-  ctx.fillRect(33, 55, 2, 4);
-  // bench top and legs
-  ctx.fillStyle = '#7a5230';
-  ctx.fillRect(8, 78, 48, 4);
+  ctx.fillRect(23, 54, 8, 1);
+  ctx.fillRect(26, 55, 2, 4);
+  ctx.fillStyle = '#e05d5d';               // a hammer
+  ctx.fillRect(37, 51, 5, 2);
+  ctx.fillStyle = '#8a6a4a';
+  ctx.fillRect(39, 53, 1, 6);
+  ctx.fillStyle = '#7a5230';               // bench top and legs
+  ctx.fillRect(4, 78, 40, 4);
   ctx.fillStyle = '#5a3a1e';
-  ctx.fillRect(8, 82, 48, 1);
-  ctx.fillRect(10, 83, 3, 12);
-  ctx.fillRect(51, 83, 3, 12);
-  // the engine on the bench (an empty stand if you haven't built one yet)
+  ctx.fillRect(4, 82, 40, 1);
+  ctx.fillRect(6, 83, 3, 12);
+  ctx.fillRect(39, 83, 3, 12);
   if (game && game.parts.engine) {
-    drawSprite(ENGINE, ENGINE_COLORS, 14, 65, 1);
+    drawSprite(ENGINE, ENGINE_COLORS, 6, 65, 1);
   } else {
     ctx.fillStyle = '#3a4560';
-    ctx.fillRect(16, 74, 12, 4);
+    ctx.fillRect(8, 74, 12, 4);
   }
-  // the guidance computer: a box with blinking lights
   if (game && game.parts.guidance) {
     ctx.fillStyle = '#0b0f1a';
-    ctx.fillRect(36, 68, 16, 10);
+    ctx.fillRect(26, 68, 16, 10);
     ctx.fillStyle = '#4a5470';
-    ctx.fillRect(37, 69, 14, 9);
-    const blink = Math.floor(performance.now() / 400) % 3;
+    ctx.fillRect(27, 69, 14, 9);
+    const blink = Math.floor(t / 0.4) % 3;
     ctx.fillStyle = blink === 0 ? '#3ddc84' : '#1f5c3d';
-    ctx.fillRect(39, 71, 2, 2);
+    ctx.fillRect(29, 71, 2, 2);
     ctx.fillStyle = blink === 1 ? '#ffd166' : '#6b5520';
-    ctx.fillRect(43, 71, 2, 2);
+    ctx.fillRect(33, 71, 2, 2);
     ctx.fillStyle = blink === 2 ? '#9be7ff' : '#2a5a6b';
-    ctx.fillRect(47, 71, 2, 2);
-    ctx.fillStyle = '#16402f';
-    ctx.fillRect(39, 75, 10, 1);
+    ctx.fillRect(37, 71, 2, 2);
   } else {
     ctx.fillStyle = '#3a4560';
-    ctx.fillRect(38, 74, 12, 4);
+    ctx.fillRect(28, 74, 12, 4);
   }
 
   // ---- Supply depot: a desk with stacked crates and a clipboard ----
-  drawSprite(CRATE, CRATE_COLORS, 66, 70, 1);
-  drawSprite(CRATE, CRATE_COLORS, 77, 70, 1);
-  drawSprite(CRATE, CRATE_COLORS, 71, 62, 1);
-  ctx.fillStyle = '#6d7a9c';               // desk
-  ctx.fillRect(64, 78, 36, 4);
+  drawSprite(CRATE, CRATE_COLORS, 49, 70, 1);
+  drawSprite(CRATE, CRATE_COLORS, 59, 70, 1);
+  drawSprite(CRATE, CRATE_COLORS, 54, 62, 1);
+  ctx.fillStyle = '#6d7a9c';
+  ctx.fillRect(48, 78, 28, 4);
   ctx.fillStyle = '#4a5470';
-  ctx.fillRect(64, 82, 36, 13);
+  ctx.fillRect(48, 82, 28, 13);
   ctx.fillStyle = '#3a4560';
-  ctx.fillRect(66, 85, 14, 1);
-  ctx.fillRect(84, 85, 14, 1);
-  ctx.fillStyle = '#e8e6ff';               // clipboard
-  ctx.fillRect(89, 73, 7, 5);
+  ctx.fillRect(50, 85, 10, 1);
+  ctx.fillRect(64, 85, 10, 1);
+  ctx.fillStyle = '#e8e6ff';
+  ctx.fillRect(69, 73, 6, 5);
   ctx.fillStyle = '#8a8fb0';
-  ctx.fillRect(90, 74, 5, 1);
-  ctx.fillRect(90, 76, 4, 1);
+  ctx.fillRect(70, 74, 4, 1);
+  ctx.fillRect(70, 76, 3, 1);
+
+  // ---- Canteen: a counter with a cooking pot and bowls of food ----
+  ctx.fillStyle = '#e8e6ff';
+  ctx.fillRect(80, 78, 28, 4);
+  ctx.fillStyle = '#b0b4c8';
+  ctx.fillRect(80, 82, 28, 13);
+  ctx.fillStyle = '#d7263d';
+  ctx.fillRect(80, 86, 28, 2);
+  ctx.fillStyle = '#8a8fb0';               // pot
+  ctx.fillRect(86, 70, 14, 8);
+  ctx.fillStyle = '#4a4f72';
+  ctx.fillRect(85, 70, 16, 2);
+  ctx.fillStyle = '#e8e6ff';               // steam rising from the pot
+  for (let i = 0; i < 3; i++) {
+    const sy = 68 - ((t * 6 + i * 4) % 12);
+    ctx.fillRect(89 + i * 4, Math.round(sy), 1, 2);
+  }
+  const meals = game ? Math.min(game.food.length, 6) : 0;
+  for (let i = 0; i < meals; i++) {       // bowls on the shelf
+    ctx.fillStyle = '#e8e6ff';
+    ctx.fillRect(83 + i * 4, 61, 3, 3);
+    ctx.fillStyle = '#c8a165';
+    ctx.fillRect(83 + i * 4, 61, 3, 1);
+  }
 
   // ---- Arcade: a tall cabinet with a glowing screen ----
   ctx.fillStyle = '#0b0f1a';
-  ctx.fillRect(113, 41, 24, 55);
+  ctx.fillRect(111, 41, 20, 55);
   ctx.fillStyle = '#5b2fb0';
-  ctx.fillRect(114, 42, 22, 53);
+  ctx.fillRect(112, 42, 18, 53);
   ctx.fillStyle = '#9b5cff';
-  ctx.fillRect(114, 42, 22, 5);            // light-up sign on top
+  ctx.fillRect(112, 42, 18, 5);
   ctx.fillStyle = '#ffd166';
-  ctx.fillRect(118, 44, 14, 1);
-  ctx.fillStyle = '#07041a';               // the screen
-  ctx.fillRect(116, 50, 18, 14);
-  // a tiny Fuel Mix bar playing on the screen
-  const t = performance.now() / 1000;
-  const zone = Math.floor((Math.sin(t * 0.8) + 1) * 3.5);
+  ctx.fillRect(115, 44, 12, 1);
+  ctx.fillStyle = '#07041a';
+  ctx.fillRect(114, 50, 14, 12);
+  const zone = Math.floor((Math.sin(t * 0.8) + 1) * 2.5);
   ctx.fillStyle = '#1b1240';
-  ctx.fillRect(117, 56, 16, 3);
+  ctx.fillRect(115, 55, 12, 3);
   ctx.fillStyle = '#3ddc84';
-  ctx.fillRect(117 + zone * 2, 56, 2, 3);
+  ctx.fillRect(115 + zone * 2, 55, 2, 3);
+  ctx.fillStyle = '#3b2d7a';
+  ctx.fillRect(112, 65, 18, 6);
+  ctx.fillStyle = '#e05d5d';
+  ctx.fillRect(115, 63, 2, 3);
   ctx.fillStyle = '#ffd166';
-  ctx.fillRect(117 + Math.floor((Math.sin(t * 0.8 + 0.4) + 1) * 3.5) * 2, 55, 1, 5);
-  ctx.fillStyle = '#3b2d7a';               // control panel
-  ctx.fillRect(114, 67, 22, 6);
-  ctx.fillStyle = '#e05d5d';               // joystick and buttons
-  ctx.fillRect(118, 65, 2, 3);
-  ctx.fillStyle = '#ffd166';
-  ctx.fillRect(126, 69, 2, 2);
+  ctx.fillRect(122, 67, 2, 2);
   ctx.fillStyle = '#9be7ff';
-  ctx.fillRect(130, 69, 2, 2);
+  ctx.fillRect(126, 67, 2, 2);
 
-  // ---- Your country's banner on the wall ----
-  ctx.fillStyle = '#c9c9d9';
-  ctx.fillRect(8, 12, 22, 1);
-  ctx.fillStyle = game ? game.me.color : '#ffffff';
-  ctx.fillRect(10, 13, 18, 20);
-  ctx.fillStyle = '#ffd166';
-  ctx.fillRect(17, 20, 4, 4);              // a gold emblem
-  ctx.fillRect(10, 33, 3, 3);
-  ctx.fillRect(25, 33, 3, 3);
+  // ---- Hangar door light: blinks green ----
+  ctx.fillStyle = Math.floor(t * 1.5) % 2 ? '#3ddc84' : '#1f5c3d';
+  ctx.fillRect(153, 22, 2, 2);
+
+  // ---- Your country's flag on the wall ----
+  ctx.fillStyle = '#c9c9d9';               // the rail it hangs from
+  ctx.fillRect(5, 12, 24, 1);
+  if (game) drawFlag(game.countryKey, 6, 14);
 
   // ---- Ceiling lights ----
   ctx.fillStyle = '#fff3b0';
-  for (const x of [24, 80, 136]) ctx.fillRect(x - 6, 6, 12, 1);
+  for (const x of [18, 69, 121]) ctx.fillRect(x - 6, 6, 12, 1);
+}
+
+// Pixel flags, 22 x 14 pixels. Also used in the hangar.
+function drawFlag(countryKey, x, y) {
+  ctx.fillStyle = '#0b0f1a';
+  ctx.fillRect(x - 1, y - 1, 24, 16);
+  if (countryKey === 'usa') {
+    for (let i = 0; i < 7; i++) {          // 7 red and white stripes, 2 pixels each
+      ctx.fillStyle = i % 2 === 0 ? '#c8102e' : '#ffffff';
+      ctx.fillRect(x, y + i * 2, 22, 2);
+    }
+    ctx.fillStyle = '#2a3f9e';             // blue corner with white stars
+    ctx.fillRect(x, y, 10, 8);
+    ctx.fillStyle = '#ffffff';
+    for (let sy = 1; sy < 8; sy += 2) for (let sx = (sy % 4 === 1 ? 1 : 2); sx < 10; sx += 2) ctx.fillRect(x + sx, y + sy, 1, 1);
+  } else {
+    ctx.fillStyle = '#cc0000';             // red flag
+    ctx.fillRect(x, y, 22, 14);
+    ctx.fillStyle = '#ffd700';             // gold star outline in the top corner
+    ctx.fillRect(x + 4, y + 1, 1, 1);
+    ctx.fillRect(x + 3, y + 2, 3, 1);
+    ctx.fillRect(x + 2, y + 3, 5, 1);
+    ctx.fillRect(x + 3, y + 4, 1, 1);
+    ctx.fillRect(x + 5, y + 4, 1, 1);
+    ctx.fillRect(x + 3, y + 6, 4, 1);      // a little hammer and sickle shape below it
+    ctx.fillRect(x + 4, y + 7, 1, 3);
+    ctx.fillRect(x + 2, y + 8, 1, 2);
+    ctx.fillRect(x + 3, y + 10, 3, 1);
+  }
 }
 
 function drawBase() {
@@ -428,10 +500,14 @@ function buildPart(key) {
   game.ap -= 1;
   game.budget -= c.money;
   for (const m of Object.keys(MATERIAL_NAMES)) game.materials[m] -= c[m];
+  const engineer = crewMember('engineer');
+  const hungry = isHungry(engineer);       // a hungry engineer works slower
   setMode(p.mode);
   p.game.start({
     title: 'BUILD ' + p.name,
+    hungry,
     onFinish: (quality) => {
+      work('engineer', 25);                // building is hard work!
       const launches = 1 + Math.floor(quality / 20);
       const bonus = quality * 2;                     // up to 200k extra funding
       game.parts[key] = { quality, launches };
@@ -445,8 +521,9 @@ function buildPart(key) {
       showDialog(p.name + ' BUILT',
         `<p>Quality <span class="gold">${quality}%</span>. ${verdict}</p>` +
         `<p>It should last about ${launches} launch${launches === 1 ? '' : 'es'}.</p>` +
-        `<p class="green">Impressed leaders give you ${game.me.money(bonus)} extra funding.</p>`,
-        [{ label: 'BACK TO BASE', onClick: hideDialog }]);
+        `<p class="green">Impressed leaders give you ${game.me.money(bonus)} extra funding.</p>` +
+        `<p class="sky">${engineer.name} is getting hungry after all that work.</p>`,
+        [{ label: 'CHOOSE REWARD', onClick: chooseReward }]);
     },
   });
 }
@@ -465,15 +542,20 @@ function openDepot() {
 
 function collectMaterials() {
   game.ap -= 1;
+  // The two astronauts drive the trucks. If they're hungry, they bring back less.
+  const slow = isHungry(crewMember('astronaut1')) || isHungry(crewMember('astronaut2'));
+  work('astronaut1', 15);
+  work('astronaut2', 15);
   const got = {};
   for (const m of Object.keys(MATERIAL_NAMES)) {
     const [min, max] = game.me.collect[m];
-    got[m] = randomBetween(min, max);
+    got[m] = Math.max(0, randomBetween(min, max) - (slow ? 1 : 0));
     game.materials[m] += got[m];
   }
   renderTopBar();
   showDialog('MATERIALS COLLECTED',
-    '<p>' + Object.keys(got).map((m) => `<span class="gold">+${got[m]}</span> ${MATERIAL_NAMES[m]}`).join('<br>') + '</p>',
+    '<p>' + Object.keys(got).map((m) => `<span class="gold">+${got[m]}</span> ${MATERIAL_NAMES[m]}`).join('<br>') + '</p>' +
+    (slow ? '<p class="red">Your astronauts were hungry and worked slower, so they found less.</p>' : ''),
     [{ label: 'OK', onClick: hideDialog }]);
 }
 
@@ -482,6 +564,7 @@ function openArcade() {
     label: 'PLAY ' + PARTS[key].gameName,
     onClick: () => playArcade(key),
   }));
+  buttons.push({ label: 'PLAY QUICK CHEF', onClick: playArcadeChef });
   buttons.push({ label: 'LEAVE', onClick: hideDialog });
   showDialog('ARCADE',
     '<p>Replay mini games you have unlocked, just for fun.</p>' +
@@ -503,6 +586,216 @@ function playArcade(key) {
   });
 }
 
+// ---------- 7b. Crew and food ----------
+// Your crew. Each person has a role, a name, how full they are (0 to 100)
+// and their mood: how they feel about you (0 to 100).
+const CREW_NAMES = {
+  usa:  { pilot: 'JACK HARLAN', astronaut1: 'ED WHITLOCK', astronaut2: 'MAE PORTER',
+          engineer: 'GUS DELANEY', doctor: 'DR RUTH CALDER', chef: 'SAL MORENO' },
+  ussr: { pilot: 'PYOTR VOLKOV', astronaut1: 'ALEXEI MOROZOV', astronaut2: 'VALYA SOKOLOVA',
+          engineer: 'NIKOLAI ORLOV', doctor: 'DR IRINA PETROVA', chef: 'BORIS KUZNETSOV' },
+};
+const ROLES = {
+  pilot: { title: 'PILOT', suit: '#e8e6ff' },
+  astronaut1: { title: 'ASTRONAUT', suit: '#ff8c42' },
+  astronaut2: { title: 'ASTRONAUT', suit: '#ff8c42' },
+  engineer: { title: 'ENGINEER', suit: '#ffd166' },
+  doctor: { title: 'DOCTOR', suit: '#9be7ff' },
+  chef: { title: 'CHEF', suit: '#f5f0e6' },
+};
+const HUNGRY_BELOW = 30;       // below this, a crew member is hungry and works slower
+const MEAL_FILLS = 40;         // how much one meal fills someone up
+const FOOD_GOES_OFF = 2;       // meals go off after this many seasons
+const SEASON_HUNGER = 15;      // everyone gets this much hungrier each season
+
+function makeCrew(countryKey) {
+  return Object.keys(ROLES).map((role) => ({
+    role, name: CREW_NAMES[countryKey][role], full: 100, mood: 100,
+  }));
+}
+function crewMember(role) { return game.crew.find((c) => c.role === role); }
+function isHungry(c) { return c.full < HUNGRY_BELOW; }
+// Doing a job makes someone hungry. Harder jobs make them hungrier.
+function work(role, hunger) {
+  const c = crewMember(role);
+  c.full = Math.max(0, c.full - hunger);
+}
+
+// ---- Canteen ----
+function openCanteen() {
+  const chef = crewMember('chef');
+  const goingOff = game.food.filter((f) => game.turn - f.made >= FOOD_GOES_OFF - 1).length;
+  const hungry = game.crew.filter(isHungry).length;
+  showDialog('CANTEEN',
+    `<p>Meals ready: <span class="gold">${game.food.length}</span>` +
+    (goingOff ? ` <span class="red">(${goingOff} will go off at the end of this season!)</span>` : '') + '</p>' +
+    `<p>Hungry crew: <span class="${hungry ? 'red' : 'green'}">${hungry}</span> of ${game.crew.length}</p>` +
+    `<p class="sky">${chef.name} can cook meals in QUICK CHEF. Meals go off after ${FOOD_GOES_OFF} seasons, so use them quickly.</p>` +
+    '<p>Cook: ' + costLine(game.ap, 1, '1 ACTION') + '. Feeding the crew is free.</p>',
+    [
+      { label: 'COOK MEALS', disabled: game.ap < 1, onClick: cookMeals },
+      { label: 'FEED CREW', disabled: game.food.length === 0, onClick: feedCrew },
+      { label: 'LEAVE', onClick: hideDialog },
+    ]);
+}
+
+function cookMeals() {
+  game.ap -= 1;
+  const chef = crewMember('chef');
+  const hungry = isHungry(chef);
+  setMode('chef');
+  QuickChef.start({
+    title: 'QUICK CHEF',
+    hungry,
+    onFinish: (meals) => {
+      work('chef', 20);
+      for (let i = 0; i < meals; i++) game.food.push({ made: game.turn });
+      setMode('base');
+      showDialog('MEALS COOKED',
+        `<p>${chef.name} cooked <span class="gold">${meals}</span> meal${meals === 1 ? '' : 's'}.</p>` +
+        '<p class="sky">Feed your crew at the Canteen before the food goes off.</p>',
+        [{ label: 'FEED CREW NOW', disabled: game.food.length === 0, onClick: feedCrew },
+         { label: 'BACK TO BASE', onClick: hideDialog }]);
+    },
+  });
+}
+
+// Feed the hungriest people first, using the oldest meals first
+function feedCrew() {
+  const fed = [];
+  const queue = [...game.crew].sort((a, b) => a.full - b.full);
+  for (const c of queue) {
+    if (game.food.length === 0) break;
+    if (c.full >= 90) continue;
+    game.food.shift();
+    c.full = Math.min(100, c.full + MEAL_FILLS);
+    c.mood = Math.min(100, c.mood + 5);
+    fed.push(c.name);
+  }
+  renderTopBar();
+  showDialog('DINNER TIME',
+    fed.length ? `<p>Fed: <span class="gold">${fed.join(', ')}</span></p>` : '<p>Everyone is already full!</p>',
+    [{ label: 'OK', onClick: hideDialog }]);
+}
+
+// ---- Hangar: your rocket and your crew ----
+function openHangar() {
+  setMode('hangar');
+  const rows = game.crew.map((c) => {
+    const status = isHungry(c) ? '<span class="red">HUNGRY: WORKS SLOWER</span>' : '<span class="green">READY</span>';
+    const hearts = '♥'.repeat(Math.ceil(c.mood / 20)) + '♡'.repeat(5 - Math.ceil(c.mood / 20));
+    return `<div class="crewRow"><span class="gold">${c.name}</span> <span class="sky">${ROLES[c.role].title}</span>` +
+      `<span class="bar"><i style="width:${c.full}%;background:${isHungry(c) ? 'var(--red)' : 'var(--green)'}"></i></span>` +
+      `<span class="hearts">${hearts}</span>${status}</div>`;
+  }).join('');
+  document.getElementById('crewList').innerHTML =
+    '<div class="crewHead"><span>CREW</span><span>FOOD</span><span>MOOD</span></div>' + rows;
+}
+document.getElementById('leaveHangar').addEventListener('click', () => setMode('base'));
+
+// A tiny astronaut: helmet, visor and a suit in their role's colour
+const PERSON = [
+  '.HHHH.',
+  'HVVVVH',
+  'HVVVVH',
+  '.HHHH.',
+  'SSSSSS',
+  'SSBBSS',
+  'SSSSSS',
+  '.S..S.',
+  '.S..S.',
+  '.D..D.',
+];
+
+function drawHangar() {
+  const t = performance.now() / 1000;
+  // Walls and floor
+  ctx.fillStyle = '#1a1f33';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#222842';
+  for (let x = 0; x < W; x += 16) ctx.fillRect(x, 0, 1, 100);
+  ctx.fillStyle = '#2e3449';
+  ctx.fillRect(0, 100, W, 20);
+  ctx.fillStyle = '#ffd166';
+  for (let x = 0; x < W; x += 8) ctx.fillRect(x, 100, 4, 1);
+  // Launch gantry (a tower of girders)
+  ctx.fillStyle = '#d7263d';
+  ctx.fillRect(74, 10, 2, 90);
+  ctx.fillRect(82, 10, 2, 90);
+  for (let y = 12; y < 100; y += 8) ctx.fillRect(74, y, 10, 1);
+  // The rocket. Dashed outlines show parts you haven't built yet.
+  const cx = 56;
+  function section(y, h, w, built, color) {
+    if (built) {
+      ctx.fillStyle = '#0b0f1a';
+      ctx.fillRect(cx - w / 2 - 1, y - 1, w + 2, h + 2);
+      ctx.fillStyle = color;
+      ctx.fillRect(cx - w / 2, y, w, h);
+    } else {
+      ctx.fillStyle = '#5c6b78';
+      for (let x = cx - w / 2; x < cx + w / 2; x += 3) { ctx.fillRect(x, y, 2, 1); ctx.fillRect(x, y + h - 1, 2, 1); }
+      for (let yy = y; yy < y + h; yy += 3) { ctx.fillRect(cx - w / 2, yy, 1, 2); ctx.fillRect(cx + w / 2 - 1, yy, 1, 2); }
+    }
+  }
+  // nose cone
+  ctx.fillStyle = '#e8e6ff';
+  for (let i = 0; i < 8; i++) ctx.fillRect(cx - 1 - i, 14 + i * 1.5, 2 + i * 2, 2);
+  section(26, 16, 18, !!game.parts.guidance, '#4a5470');    // guidance section
+  if (game.parts.guidance) {
+    ctx.fillStyle = Math.floor(t / 0.4) % 2 ? '#3ddc84' : '#ffd166';
+    ctx.fillRect(cx - 4, 32, 2, 2);
+    ctx.fillRect(cx + 2, 32, 2, 2);
+  }
+  section(44, 36, 18, false, '#e8e6ff');                     // fuel tank (coming soon)
+  ctx.fillStyle = game.me.color;                             // a stripe in your colour
+  ctx.fillRect(cx - 9, 58, 18, 3);
+  if (game.parts.engine) {
+    drawSprite(ENGINE, ENGINE_COLORS, cx - 8, 82, 1);
+  } else {
+    section(82, 13, 16, false);
+  }
+  // The crew lined up on the right
+  game.crew.forEach((c, i) => {
+    const px = 96 + (i % 3) * 20, py = i < 3 ? 60 : 84;
+    const colors = { H: '#e8e6ff', V: '#2a5a8a', S: ROLES[c.role].suit, B: game.me.color, D: '#4a4f72' };
+    // hungry crew droop a little
+    drawSprite(PERSON, colors, px, py + (isHungry(c) ? 1 : 0), 1);
+    ctx.fillStyle = '#0b0f1a';
+    ctx.fillRect(px - 2, py - 4, 10, 2);
+    ctx.fillStyle = isHungry(c) ? '#d7263d' : '#3ddc84';
+    ctx.fillRect(px - 2, py - 4, Math.round(c.full / 10), 2);
+  });
+}
+
+// ---- Rewards: choose 1 of 3 after building a part ----
+const REWARDS = [
+  { label: '+3 METAL', give: () => { game.materials.metal += 3; } },
+  { label: '+3 FUEL', give: () => { game.materials.fuel += 3; } },
+  { label: '+3 ELECTRONICS', give: () => { game.materials.electronics += 3; } },
+  { label: 'BONUS FUNDING', give: () => { game.budget += 100; } },
+  { label: 'CREW PARTY (+MOOD)', give: () => { for (const c of game.crew) c.mood = Math.min(100, c.mood + 20); } },
+];
+function chooseReward() {
+  const pool = [...REWARDS].sort(() => Math.random() - 0.5).slice(0, 3);
+  showDialog('CHOOSE A REWARD',
+    '<p>Your team did great work. Pick one reward:</p>' +
+    `<p class="sky">Bonus funding is ${game.me.money(100)}.</p>`,
+    pool.map((r) => ({ label: r.label, onClick: () => { r.give(); renderTopBar(); hideDialog(); } })));
+}
+
+function playArcadeChef() {
+  setMode('chef');
+  QuickChef.start({
+    title: 'ARCADE: QUICK CHEF',
+    onFinish: (meals) => {
+      setMode('base');
+      showDialog('PRACTICE DONE',
+        `<p>You cooked <span class="gold">${meals}</span> meals. (Practice meals can't be eaten!)</p>`,
+        [{ label: 'PLAY AGAIN', onClick: playArcadeChef }, { label: 'BACK TO BASE', onClick: hideDialog }]);
+    },
+  });
+}
+
 // ---------- 8. Ending a turn ----------
 document.getElementById('endTurn').addEventListener('click', () => {
   if (!dialog.hidden || mode !== 'base') return;
@@ -512,11 +805,23 @@ document.getElementById('endTurn').addEventListener('click', () => {
   game.rivalProgress = Math.min(100, game.rivalProgress + 0.4 + Math.random() * 0.6);
   const news = RIVAL_NEWS[game.newsIndex % RIVAL_NEWS.length].replace('{R}', game.rival.people);
   game.newsIndex += 1;
+  // Food goes off if it's too old
+  const before = game.food.length;
+  game.food = game.food.filter((f) => game.turn - f.made < FOOD_GOES_OFF);
+  const spoiled = before - game.food.length;
+  // Everyone gets hungrier. Hungry crew get grumpy with you.
+  for (const c of game.crew) {
+    c.full = Math.max(0, c.full - SEASON_HUNGER);
+    if (isHungry(c)) c.mood = Math.max(0, c.mood - 20);
+  }
+  const hungry = game.crew.filter(isHungry).map((c) => c.name);
   renderTopBar();
   showDialog('SPACE NEWS',
     `<p class="sky">${dateText()}</p>` +
     `<p>"${news}"</p>` +
-    `<p class="green">Your government gives you ${game.me.money(game.me.income)} for the new season.</p>`,
+    `<p class="green">Your government gives you ${game.me.money(game.me.income)} for the new season.</p>` +
+    (spoiled ? `<p class="red">${spoiled} meal${spoiled === 1 ? '' : 's'} went off and had to be thrown away.</p>` : '') +
+    (hungry.length ? `<p class="red">Hungry and unhappy: ${hungry.join(', ')}. Feed them at the Canteen!</p>` : ''),
     [{ label: 'CONTINUE', onClick: hideDialog }]);
 });
 
@@ -531,6 +836,11 @@ function loop(now) {
   } else if (mode === 'wire') {
     WireBrain.update(dt);
     WireBrain.draw();
+  } else if (mode === 'chef') {
+    QuickChef.update(dt);
+    QuickChef.draw();
+  } else if (mode === 'hangar') {
+    drawHangar();
   } else {
     updateStars(dt, false);
     drawBase();

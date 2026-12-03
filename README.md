@@ -13,8 +13,12 @@ Open `index.html` in any web browser (double-click it).
 - **Space centre**: the home screen. Click a building to go inside.
   - **Workshop**: build your Mk1 engine (Fuel Mix mini game) and guidance computer (Wire the Brain mini game).
   - **Supply Depot**: collect metal, fuel and electronics.
+  - **Canteen**: cook meals in the Quick Chef mini game and feed your crew. Meals go off after 2 seasons.
   - **Arcade**: replay the mini games for fun.
+  - **Hangar**: see your rocket being built and check on your crew.
 - **Top bar**: season and year, budget, action points, materials, and the race to Mars.
+- **Crew**: six astronauts (pilot, 2 astronauts, engineer, doctor, chef). Work makes them hungry; hungry crew work slower and get unhappy.
+- **Rewards**: after building a part, choose 1 of 3 rewards.
 - **End turn**: a new season, more money, and news about your rival.
 
 ## Files
@@ -24,4 +28,5 @@ Open `index.html` in any web browser (double-click it).
 - `js/space.js`: shared drawing tools (stars, nebula, sprites)
 - `js/fuelmix.js`: the Fuel Mix mini game
 - `js/wirebrain.js`: the Wire the Brain mini game
-- `js/main.js`: the main game (countries, space centre, turns)
+- `js/quickchef.js`: the Quick Chef mini game
+- `js/main.js`: the main game (countries, space centre, crew, food, turns)

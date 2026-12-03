@@ -59,6 +59,20 @@
       <button id="oxyBtn">OXYGEN &#9654;</button>
     </div>
 
+    <!-- Ingredient buttons for Quick Chef -->
+    <div id="chefControls" hidden>
+      <button style="background:#c8a165">1 POTATO</button>
+      <button style="background:#ff8c42">2 CARROT</button>
+      <button style="background:#d7263d;color:#fff">3 MEAT</button>
+      <button style="background:#3ddc84">4 CABBAGE</button>
+    </div>
+
+    <!-- The hangar: your crew list -->
+    <div id="hangarPanel" hidden>
+      <div id="crewList"></div>
+      <button id="leaveHangar">BACK TO BASE</button>
+    </div>
+
     <!-- Bottom bar on the space centre screen -->
     <div id="baseBar" hidden>
       <span id="hint">Click a station to use it.</span>
@@ -66,10 +80,11 @@
     </div>
   </div>
 
-  <!-- The game code, split into four files. Order matters! -->
+  <!-- The game code, split into five files. Order matters! -->
   <script src="js/space.js"></script>
   <script src="js/fuelmix.js"></script>
   <script src="js/wirebrain.js"></script>
+  <script src="js/quickchef.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

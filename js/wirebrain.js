@@ -7,7 +7,9 @@ const WireBrain = (function () {
   const COLS = 5;              // board width in tiles
   const ROWS = 4;              // board height in tiles
   const TILE = 18;             // tile size in canvas pixels
-  const TIME_LIMIT = 90;       // seconds
+  const TIME_NORMAL = 90;      // seconds
+  const TIME_HUNGRY = 70;      // a hungry engineer works slower, so less time
+  let TIME_LIMIT = TIME_NORMAL;
   const LEFT = Math.floor((W - COLS * TILE) / 2) + 6;   // where the board starts
   const TOP = 28;
   const SOURCE_ROW = 1;        // the battery plugs into the left of this row
@@ -123,6 +125,7 @@ const WireBrain = (function () {
   // ---------- Start / finish ----------
   function start(opts) {
     options = opts;
+    TIME_LIMIT = opts.hungry ? TIME_HUNGRY : TIME_NORMAL;
     running = false;
     time = 0;
     solvedAt = null;
@@ -130,6 +133,7 @@ const WireBrain = (function () {
     showDialog(opts.title || 'WIRE THE BRAIN',
       '<p>Power must reach <span class="gold">every wire</span> of the guidance computer.</p>' +
       '<p>Click or tap a piece to turn it.<br>Or use the <b>arrow keys</b> and <b>SPACE</b>.</p>' +
+      (opts.hungry ? '<p class="red">Your engineer is hungry and works slower: less time!</p>' : '') +
       `<p class="sky">You have ${TIME_LIMIT} seconds. Faster means a better computer.</p>`,
       [{ label: 'START WIRING', onClick: begin }]);
   }

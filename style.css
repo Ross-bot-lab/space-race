@@ -197,6 +197,27 @@ button.big { padding: 14px 18px; }
 #controls[hidden] { display: none; }
 #controls button { flex: 1; background: var(--edge); color: #fff; border-bottom-color: var(--edge-dark); padding: 16px; }
 
+#chefControls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+#chefControls button { padding: 14px 4px; border-bottom-color: rgba(0,0,0,0.35); }
+
+#hangarPanel { display: flex; flex-direction: column; gap: 10px; }
+#crewList {
+  background: var(--panel);
+  border: 3px solid var(--edge-dark);
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  line-height: 1.6;
+}
+.crewHead { color: var(--sky); display: flex; justify-content: space-between; border-bottom: 2px solid var(--edge-dark); padding-bottom: 4px; }
+.crewRow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.crewRow .bar { width: 80px; height: 8px; background: #1b1240; border: 1px solid var(--edge); display: inline-block; }
+.crewRow .bar i { display: block; height: 100%; }
+.crewRow .hearts { color: #ff6b9a; letter-spacing: 1px; }
+#leaveHangar { align-self: flex-end; }
+
 #baseBar { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 #baseBar[hidden] { display: none; }
 #hint { color: var(--sky); line-height: 1.6; }
