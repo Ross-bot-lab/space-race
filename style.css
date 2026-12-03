@@ -270,3 +270,13 @@ button.big { padding: 14px 18px; }
   border-radius: 4px; padding: 0; cursor: pointer; box-shadow: none;
 }
 #chatSpot:hover, #chatSpot:focus-visible { border-color: var(--gold); outline: none; }
+
+/* Launch: the big button in the hangar, and the flight controls */
+#launchBox { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+#launchBtn { font-size: 1.3em; padding: 14px 22px; background: #c81d34; color: #fff; border-bottom-color: #7a1020; }
+#launchBtn:disabled { background: #3a3352; color: #8a8fb0; border-bottom-color: #221d33; }
+#launchNote { color: var(--sky); flex: 1; min-width: 12em; }
+#flightControls { display: grid; grid-template-columns: 2fr 1fr 2fr; gap: 10px; }
+#flightControls[hidden] { display: none; }
+#flightControls button { padding: 16px; background: var(--edge); color: #fff; border-bottom-color: var(--edge-dark); touch-action: none; user-select: none; }
+#flightControls #abortBtn { background: #c81d34; border-bottom-color: #7a1020; }

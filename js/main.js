@@ -62,6 +62,7 @@ function newGame(countryKey) {
     newsIndex: 0,
     crew: makeCrew(countryKey),         // your six crew members
     food: [],                           // meals ready to eat
+    satellites: 0,                      // satellites you have put in orbit
   };
   document.documentElement.style.setProperty('--you', me.color);
   document.documentElement.style.setProperty('--rival', game.rival.color);
@@ -105,7 +106,8 @@ function setMode(newMode) {
   document.getElementById('topbar').hidden = mode === 'pick';
   document.getElementById('baseBar').hidden = !inBase;
   document.getElementById('hotspots').hidden = !inBase;
-  document.getElementById('hud').hidden = !['fuelmix', 'wire', 'chef', 'seam'].includes(mode);
+  document.getElementById('hud').hidden = !['fuelmix', 'wire', 'chef', 'seam', 'flight'].includes(mode);
+  document.getElementById('flightControls').hidden = mode !== 'flight';
   document.getElementById('seamControls').hidden = mode !== 'seam';
   document.getElementById('controls').hidden = mode !== 'fuelmix';
   document.getElementById('chefControls').hidden = mode !== 'chef';
@@ -765,6 +767,14 @@ function feedCrew() {
 // ---- Hangar: your rocket and your crew ----
 function openHangar() {
   setMode('hangar');
+  // The big LAUNCH button: needs all three parts and 1 action
+  const missing = ['engine', 'guidance', 'tank'].filter((k) => !game.parts[k]).map((k) => ({ engine: 'engine', guidance: 'guidance computer', tank: 'fuel tank' })[k]);
+  const launchBtn = document.getElementById('launchBtn');
+  launchBtn.disabled = missing.length > 0 || game.ap < 1;
+  document.getElementById('launchNote').textContent =
+    missing.length ? `Build the ${missing.join(', ').replace(/, ([^,]*)$/, ' and $1')} in the Workshop to launch.` :
+    game.ap < 1 ? 'No actions left this season. End the turn first.' :
+    game.satellites ? 'Ready! Launch another satellite (1 action).' : 'Ready! Put the first satellite in orbit (1 action).';
   const rows = game.crew.map((c) => {
     const status = isHungry(c) ? '<span class="red">HUNGRY: WORKS SLOWER</span>' : '<span class="green">READY</span>';
     const hearts = '♥'.repeat(Math.ceil(c.mood / 20)) + '♡'.repeat(5 - Math.ceil(c.mood / 20));
@@ -812,6 +822,85 @@ function showCrewCard(c) {
     [{ label: 'CLOSE', onClick: hideDialog }]);
 }
 document.getElementById('leaveHangar').addEventListener('click', () => setMode('base'));
+
+// ---- Launch day! Countdown, Fuel Mix for liftoff, then fly to orbit ----
+document.getElementById('launchBtn').addEventListener('click', () => {
+  if (!dialog.hidden) return;
+  game.ap -= 1;
+  renderTopBar();
+  setMode('flight');
+  Launch.countdown(() => {
+    setMode('fuelmix');
+    FuelMix.start({
+      title: 'LIFTOFF: FUEL MIX',
+      onFinish: (liftoff) => {
+        setMode('flight');
+        Launch.start({
+          liftoff, country: game.countryKey,
+          guidance: game.parts.guidance.quality, tank: game.parts.tank.quality,
+          onFinish: launchResult,
+        });
+      },
+    });
+  });
+});
+
+// Each launch wears the parts out a little. A worn-out part must be rebuilt.
+function wearParts(keepChance) {
+  const lost = [];
+  for (const k of ['engine', 'guidance', 'tank']) {
+    const part = game.parts[k];
+    if (!part) continue;
+    part.launches -= 1;
+    if (part.launches <= 0 || Math.random() > keepChance) { delete game.parts[k]; lost.push(PARTS[k].name); }
+  }
+  return lost;
+}
+
+function launchResult(outcome, stats) {
+  setMode('base');
+  if (outcome === 'orbit') {
+    const first = game.satellites === 0;
+    game.satellites += 1;
+    const bonus = first ? 400 : 150;
+    game.budget += bonus;
+    game.progress = Math.min(100, game.progress + (first ? 10 : 3));
+    for (const c of game.crew) c.mood = Math.min(100, c.mood + (first ? 15 : 5));
+    const lost = wearParts(1);
+    renderTopBar();
+    showDialog(first ? 'SATELLITE IN ORBIT!' : 'ANOTHER SATELLITE UP!',
+      (first ? `<p class="gold">"${game.me.name} satellite circles the Earth!" say newspapers around the world.</p>` +
+        `<p>Your rival, the ${game.rival.name}, is stunned.</p>` :
+        '<p>Another satellite joins the first one in orbit.</p>') +
+      `<p class="green">Leaders reward you with ${game.me.money(bonus)}. Your crew cheer!</p>` +
+      `<p>Fuel left: ${stats.fuel}%. Hull: ${'♥'.repeat(stats.hull)}</p>` +
+      (lost.length ? `<p class="red">Worn out after the flight: ${lost.join(', ')}. Rebuild in the Workshop.</p>` : ''),
+      [{ label: 'HOORAY!', onClick: hideDialog }]);
+  } else if (outcome === 'abort') {
+    const cost = 100;
+    game.budget = Math.max(0, game.budget - cost);
+    const lost = wearParts(1);
+    renderTopBar();
+    showDialog('LAUNCH ABORTED',
+      '<p>The rocket floats down safely on its parachute.</p>' +
+      `<p class="red">The rescue costs ${game.me.money(cost)}.</p>` +
+      (lost.length ? `<p class="red">Worn out: ${lost.join(', ')}. Rebuild in the Workshop.</p>` : '<p class="green">All your parts were saved. Try again!</p>'),
+      [{ label: 'OK', onClick: hideDialog }]);
+  } else {
+    const cost = 150;
+    game.budget = Math.max(0, game.budget - cost);
+    const lost = wearParts(0.4);           // you can only salvage some parts from the wreck
+    for (const c of game.crew) c.mood = Math.max(0, c.mood - 5);
+    renderTopBar();
+    showDialog('ROCKET CRASHED!',
+      `<p class="red">${stats.fuel <= 0 ? 'It ran out of fuel' : 'It was too badly damaged'} and fell back to Earth.</p>` +
+      `<p class="red">Clearing up costs ${game.me.money(cost)}. Your crew are disappointed.</p>` +
+      (lost.length ? `<p>Destroyed: ${lost.join(', ')}.</p>` : '') +
+      (lost.length < 3 ? '<p class="green">You salvaged some parts from the wreck!</p>' : '') +
+      '<p class="sky">Rebuild what you lost in the Workshop and try again.</p>',
+      [{ label: 'OK', onClick: hideDialog }]);
+  }
+}
 document.getElementById('backArrow').addEventListener('click', () => { hideDialog(); setMode('base'); });
 
 function drawHangar() {
@@ -920,6 +1009,10 @@ function loop(now) {
   } else if (mode === 'wire') {
     WireBrain.update(dt);
     WireBrain.draw();
+  } else if (mode === 'flight') {
+    updateStars(dt, true);
+    Launch.update(dt);
+    Launch.draw();
   } else if (mode === 'seam') {
     SteadySeam.update(dt);
     SteadySeam.draw();

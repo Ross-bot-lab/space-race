@@ -21,6 +21,7 @@ Open `index.html` in any web browser (double-click it).
 - **Crew in the main room**: they walk around, blink, sometimes fart, and stop to chat. Click the speech bubble to join in. Kind answers make them happier. Happy, well-fed crew have exciting chats; hungry or upset crew moan.
 - **Sprites**: three women and three men per crew, in work clothes for their job. The USA and Soviet rockets look different.
 - **Fuel tank**: weld it in Steady Seam (Easy, Normal or Hard: Hard has a faster torch). The engineer welds, or try your luck with someone else.
+- **Launch day**: once the engine, guidance and tank are built, press LAUNCH in the Hangar. Countdown, Fuel Mix for liftoff, steer past birds, balloons and space rocks, then fix the leaks to put a satellite in orbit. ABORT saves your parts for money.
 - **How to play**: every mini game starts with a short how-to-play box.
 - **Rewards**: after building a part, choose 1 of 3 rewards.
 - **End turn**: a new season, more money, and news about your rival.
@@ -32,6 +33,7 @@ Open `index.html` in any web browser (double-click it).
 - `js/space.js`: shared drawing tools (stars, nebula, sprites)
 - `js/sprites.js`: pixel-art crew, spacesuits, rockets and parts (Mk1 to Mk3)
 - `js/steadyseam.js`: the Steady Seam mini game (welding the fuel tank)
+- `js/launch.js`: launch day (countdown, steering past obstacles, fixing leaks)
 - `js/roomcrew.js`: crew walking and chatting in the main room
 - `js/fuelmix.js`: the Fuel Mix mini game
 - `js/wirebrain.js`: the Wire the Brain mini game

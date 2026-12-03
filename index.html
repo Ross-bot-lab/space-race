@@ -77,7 +77,15 @@
     </div>
 
     <!-- The hangar: your crew list -->
+    <!-- Steering and abort for the launch -->
+    <div id="flightControls" hidden>
+      <button id="steerLeft">&#9664; LEFT</button>
+      <button id="abortBtn">ABORT</button>
+      <button id="steerRight">RIGHT &#9654;</button>
+    </div>
+
     <div id="hangarPanel" hidden>
+      <div id="launchBox"><button id="launchBtn">&#128640; LAUNCH</button><span id="launchNote"></span></div>
       <div id="crewList"></div>
       <button id="leaveHangar">BACK TO BASE</button>
     </div>
@@ -96,6 +104,7 @@
   <script src="js/wirebrain.js"></script>
   <script src="js/quickchef.js"></script>
   <script src="js/steadyseam.js"></script>
+  <script src="js/launch.js"></script>
   <script src="js/roomcrew.js"></script>
   <script src="js/main.js"></script>
 </body>
