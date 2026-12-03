@@ -67,6 +67,7 @@ function newGame(countryKey) {
     done: {},                           // achievements you have unlocked
     stats: { collected: 0, meals: 0 },  // running totals for achievements
     research: { current: null, done: {} },   // the Research Lab: what's being worked on, and what's finished
+    animals: makeAnimals(countryKey),   // space animals in the Kennel
   };
   document.documentElement.style.setProperty('--you', me.color);
   document.documentElement.style.setProperty('--rival', game.rival.color);
@@ -111,7 +112,9 @@ function setMode(newMode) {
   document.getElementById('topbar').hidden = mode === 'pick';
   document.getElementById('baseBar').hidden = !inBase;
   document.getElementById('hotspots').hidden = !inBase;
-  document.getElementById('hud').hidden = !['fuelmix', 'wire', 'chef', 'seam', 'flight', 'supply', 'favour'].includes(mode);
+  document.getElementById('hud').hidden = !['fuelmix', 'wire', 'chef', 'seam', 'flight', 'supply', 'favour', 'calm', 'landing'].includes(mode);
+  document.getElementById('calmControls').hidden = mode !== 'calm';
+  document.getElementById('landControls').hidden = mode !== 'landing';
   document.getElementById('radioControls').hidden = mode !== 'favour';
   document.getElementById('driveControls').hidden = mode !== 'supply';
   document.getElementById('flightControls').hidden = mode !== 'flight';
@@ -190,6 +193,7 @@ function loadGame(saved) {
   newGame(saved.countryKey);
   Object.assign(game, saved);
   game.research = game.research || { current: null, done: {} };   // saves from before the Research Lab
+  game.animals = game.animals || makeAnimals(game.countryKey);     // saves from before the Kennel
   RoomCrew.reset();
   setMode('base');
   hideDialog();
@@ -219,6 +223,7 @@ function startTestGame(countryKey) {
   for (const k of ['engine', 'guidance', 'tank']) { game.parts[k] = { quality: 75, launches: 9 }; game.done['build_' + k] = true; }
   game.progress = 15;
   game.research.done = { engine2: true };   // test mode: Mk2 engine already researched
+  for (const a of game.animals) { a.full = 100; a.training = 60; }   // test mode: animals ready to fly
   for (let i = 0; i < 6; i++) game.food.push({ made: 0 });
   setMode('base');
   hideDialog();
@@ -244,6 +249,7 @@ function startGame(countryKey) {
 const STATIONS = [
   { id: 'embassy',  name: 'EMBASSY', x: 2, y: 8, w: 30, h: 37, open: openEmbassy },
   { id: 'lab',      name: 'LAB', x: 34, y: 12, w: 14, h: 33, open: openLab },
+  { id: 'kennel',   name: 'KENNEL', x: 52, y: 43, w: 27, h: 13, open: openKennel },
   { id: 'goals',    name: 'GOALS', x: 111, y: 8, w: 20, h: 28, open: openGoals },
   { id: 'workshop', name: 'WORKSHOP', x: 2, y: 46, w: 44, h: 50, open: openWorkshop },
   { id: 'depot',    name: 'SUPPLY DEPOT', x: 47, y: 56, w: 30, h: 40, open: openDepot },
@@ -558,6 +564,7 @@ function drawBase() {
   drawSpace();                 // space shows through the window
   ctx.drawImage(room, 0, 0);
   drawRoomFurniture();
+  drawKennel();
 }
 
 // ---------- 7. Inside the rooms ----------
@@ -932,7 +939,7 @@ function openHangar() {
   document.getElementById('launchNote').textContent =
     missing.length ? `Build the ${missing.join(', ').replace(/, ([^,]*)$/, ' and $1')} in the Workshop to launch.` :
     game.ap < 1 ? 'No actions left this season. End the turn first.' :
-    game.satellites ? 'Ready! Launch another satellite (1 action).' : 'Ready! Put the first satellite in orbit (1 action).';
+    'Ready! Launch a satellite or an animal flight (1 action).';
   const rows = game.crew.map((c) => {
     const status = isHungry(c) ? '<span class="red">HUNGRY: WORKS SLOWER</span>' : '<span class="green">READY</span>';
     const hearts = '♥'.repeat(Math.ceil(c.mood / 20)) + '♡'.repeat(5 - Math.ceil(c.mood / 20));
@@ -984,6 +991,17 @@ document.getElementById('leaveHangar').addEventListener('click', () => setMode('
 // ---- Launch day! Countdown, Fuel Mix for liftoff, then fly to orbit ----
 document.getElementById('launchBtn').addEventListener('click', () => {
   if (!dialog.hidden) return;
+  const ready = game.animals.filter(animalReady);
+  showDialog('WHAT ARE WE LAUNCHING?',
+    '<p><span class="gold">SATELLITE:</span> put a satellite in orbit.</p>' +
+    '<p><span class="gold">ANIMAL FLIGHT:</span> a trained, fed animal flies to space and comes home by parachute. ' +
+    'An animal must fly before a person can.</p>' +
+    (ready.length ? '' : '<p class="red">No animals are ready to fly yet. Feed and train them at the Kennel.</p>'),
+    [{ label: '&#128752; SATELLITE', onClick: () => { hideDialog(); doLaunch(null); } }]
+      .concat(ready.map((a) => ({ label: 'FLY ' + a.name, onClick: () => { hideDialog(); doLaunch(a); } })))
+      .concat([{ label: 'CANCEL', onClick: hideDialog }]));
+});
+function doLaunch(animal) {
   game.ap -= 1;
   renderTopBar();
   setMode('flight');
@@ -999,12 +1017,59 @@ document.getElementById('launchBtn').addEventListener('click', () => {
           fuelBonus: ((game.parts.engine.mk || 1) - 1) * 10,
           guidance: game.parts.guidance.quality + ((game.parts.guidance.mk || 1) - 1) * 15,
           tank: game.parts.tank.quality + ((game.parts.tank.mk || 1) - 1) * 15,
-          onFinish: launchResult,
+          onFinish: (outcome, stats) => (animal ? animalLaunchResult(outcome, stats, animal) : launchResult(outcome, stats)),
         });
       },
     });
   });
-});
+}
+
+// ---- Animal flights: in this game the animals always come home safe ----
+function animalLaunchResult(outcome, stats, animal) {
+  if (outcome !== 'orbit') {
+    // the capsule's escape rocket pulls it clear and it floats down on its parachute
+    const cost = outcome === 'abort' ? 100 : 150;
+    game.budget = Math.max(0, game.budget - cost);
+    const lost = wearParts(outcome === 'abort' ? 1 : 0.4);
+    animal.training = Math.max(0, animal.training - 10);
+    setMode('base');
+    showDialog(outcome === 'abort' ? 'FLIGHT ABORTED' : 'ROCKET CRASHED!',
+      `<p class="green">The capsule popped free and floated down on its parachute. ${animal.name} is safe!</p>` +
+      `<p>${animal.name} had a fright, so their training drops a little.</p>` +
+      `<p class="red">The recovery costs ${game.me.money(cost)}.</p>` +
+      (lost.length ? `<p class="red">Lost: ${lost.join(', ')}. Rebuild in the Workshop.</p>` : ''),
+      [{ label: 'OK', onClick: hideDialog }]);
+    return;
+  }
+  setMode('landing');
+  Landing.start({ country: game.countryKey, animal, onFinish: (score) => animalLanded(score, animal) });
+}
+function animalLanded(score, animal) {
+  setMode('base');
+  const first = !game.done.animalFlight;
+  game.done.animalFlight = true;
+  animal.flights += 1;
+  animal.full = Math.max(0, animal.full - 30);
+  const bonus = (first ? 250 : 100) + Math.round(score);
+  game.budget += bonus;
+  game.progress = Math.min(100, game.progress + (first ? 8 : 2));
+  for (const c of game.crew) c.mood = Math.min(100, c.mood + (first ? 15 : 5));
+  const lost = wearParts(1);
+  const hadResearch = !!game.research.current;
+  const researchNote = cutResearch(1);
+  renderTopBar();
+  showDialog(first ? 'FIRST ANIMAL IN SPACE!' : 'SAFE HOME!',
+    `<p class="gold">${animal.name} the ${KIND_WORDS[animal.kind].toLowerCase()} is home safe` +
+    (score >= 80 ? ', and the landing was perfect!' : score >= 40 ? ' after a good landing.' : ' after a bumpy landing.') + '</p>' +
+    (first ? `<p>"${animal.name} goes to space and back!" say newspapers around the world. ` +
+      'Now everyone knows space travel can be safe.</p>' : '') +
+    `<p>Landing score: ${score}%.</p>` +
+    `<p class="green">Leaders reward you with ${game.me.money(bonus)}. The crew cheer for ${animal.name}!</p>` +
+    (lost.length ? `<p class="red">Worn out after the flight: ${lost.join(', ')}. Rebuild in the Workshop.</p>` : '') +
+    (researchNote ? `<p class="gold">${researchNote}</p>` : hadResearch ? '<p class="sky">Inspired scientists: your research is 1 season sooner!</p>' : '') +
+    `<p style="opacity:0.7">${animal.name} is very hungry after the trip. Feed them at the Kennel.</p>`,
+    [{ label: 'HOORAY!', onClick: hideDialog }]);
+}
 
 // Each launch wears the parts out a little. A worn-out part must be rebuilt.
 function wearParts(keepChance) {
@@ -1151,13 +1216,14 @@ const GOALS = [
   { text: 'Build the GUIDANCE COMPUTER in the Workshop', bar: true, done: () => game.done.build_guidance },
   { text: 'Build the FUEL TANK in the Workshop', bar: true, done: () => game.done.build_tank },
   { text: 'Launch your first satellite from the Hangar', bar: true, done: () => game.satellites > 0 },
+  { text: 'Bring an animal home safely from space', bar: true, done: () => game.done.animalFlight },
   { text: 'Finish a research project in the Research Lab', bar: true, done: () => Object.keys(game.research.done).length > 0 },
   { text: 'Research the CREWED CAPSULE (top of the tree)', bar: true, done: () => game.research.done.capsule },
   { text: 'Make a good friend at the Embassy (friendship 60+)', done: () => game.done.goodFriend },
   { text: 'Collect 20 materials on supply runs', count: () => game.stats.collected, of: 20 },
   { text: 'Cook 10 meals in the Canteen', count: () => game.stats.meals, of: 10 },
 ];
-const FUTURE_GOALS = ['Send a person into space', 'Land on the Moon', 'Build a base on Mars and bring the crew home'];
+const FUTURE_GOALS = ['Send a person into space (an animal must fly first)', 'Land on the Moon', 'Build a base on Mars and bring the crew home'];
 
 function openGoals() {
   const isDone = (g) => (g.count ? g.count() >= g.of : !!g.done());
@@ -1353,6 +1419,7 @@ document.getElementById('endTurn').addEventListener('click', () => {
   const hungry = game.crew.filter(isHungry).map((c) => c.name);
   const allyNotes = seasonForAllies();
   const researchNote = seasonForResearch();
+  const animalNote = seasonForAnimals();
   renderTopBar();
   showDialog('SPACE NEWS',
     `<p class="sky">${dateText()}</p>` +
@@ -1361,6 +1428,7 @@ document.getElementById('endTurn').addEventListener('click', () => {
     (spoiled ? `<p class="red">${spoiled} meal${spoiled === 1 ? '' : 's'} went off and had to be thrown away.</p>` : '') +
     (hungry.length ? `<p class="red">Hungry and unhappy: ${hungry.join(', ')}. Feed them at the Canteen!</p>` : '') +
     (researchNote ? `<p class="gold">${researchNote}</p>` : '') +
+    (animalNote ? `<p class="red">${animalNote}</p>` : '') +
     allyNotes.map((n) => `<p class="sky">${n}</p>`).join(''),
     [{ label: 'CONTINUE', onClick: hideDialog }]);
 });
@@ -1394,6 +1462,12 @@ function loop(now) {
     QuickChef.draw();
   } else if (mode === 'hangar') {
     drawHangar();
+  } else if (mode === 'calm') {
+    CalmPet.update(dt);
+    CalmPet.draw();
+  } else if (mode === 'landing') {
+    Landing.update(dt);
+    Landing.draw();
   } else if (mode === 'lab') {
     drawLab();
   } else {

@@ -20,7 +20,7 @@ const RESEARCH = {
   tank3:     { name: 'FUEL TANK MK3', part: 'tank',     mk: 3, cost: 300, seasons: 3, needs: ['tank2'],
                says: 'Gold foil: hardly any leaks.' },
   capsule:   { name: 'CREWED CAPSULE', cost: 500, seasons: 5, needs: ['engine3', 'guidance3', 'tank3'],
-               says: 'A capsule that can carry a person into space!' },
+               says: 'A capsule that can carry a person into space! (An animal must fly first.)' },
 };
 const PART_WORDS = { engine: 'ENGINE', guidance: 'GUIDANCE', tank: 'FUEL TANK' };
 

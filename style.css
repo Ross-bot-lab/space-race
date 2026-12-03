@@ -320,3 +320,12 @@ button.big { padding: 14px 18px; }
 .labCard .dim { opacity: 0.8; }
 #speedUp { background: #6b3fa0; color: #fff; border-bottom-color: #3b2260; }
 #leaveLab { align-self: flex-end; }
+
+/* Space animals: training and landing controls */
+#calmControls { display: flex; }
+#calmControls[hidden] { display: none; }
+#patBtn { flex: 1; padding: 18px; font-size: 1.2em; background: #ff6b8a; color: #1a1426; border-bottom-color: #a03a52; touch-action: none; user-select: none; }
+#landControls { display: grid; grid-template-columns: 2fr 1fr 2fr; gap: 10px; }
+#landControls[hidden] { display: none; }
+#landControls button { padding: 16px; background: var(--edge); color: #fff; border-bottom-color: var(--edge-dark); touch-action: none; user-select: none; }
+#landControls #landChute { background: #c81d34; border-bottom-color: #7a1020; }

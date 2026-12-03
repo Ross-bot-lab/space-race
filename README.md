@@ -26,6 +26,7 @@ Open `index.html` in any web browser (double-click it).
 - **Test Mode and Restart**: TEST MODE on the first screen starts with everything ready; RESTART in the main room starts a new game.
 - **Embassy**: make friends with the UK, France, India and Japan. Answer their messages kindly, trade materials, do favours (Radio Signal). Best friends send gifts; ignored friends drift away.
 - **Research Lab**: go through the LAB door. Pick a project, pay for it, and it finishes after a few seasons. Play a puzzle once per project to speed it up; every successful launch also takes a season off. The tree: Mk2 engine, guidance and tank, then Mk3, then the crewed capsule. Researched parts are built in the Workshop: they give more fuel, better steering and fewer leaks, last longer, and look cooler on the rocket.
+- **Animal Kennel**: under the left half of the window. Dogs (Soviet side), monkeys (USA) and a mouse. Feed them, and train them in the Spinning Chair (Calm Pet mini game: pat them as the pod passes the green zone). Trained, fed animals can fly: press LAUNCH in the Hangar and pick an animal. After the flight, bring the capsule home in the Safe Home landing mini game (open the chute in the green band, then steer to the target). The animals always come home safe. An animal must fly before a person can.
 - **Save**: the SAVE button keeps your game in this browser. CONTINUE SAVED GAME on the first screen carries on.
 - **Goals**: click the Mars poster to see what you've done and your next step.
 - **How to play**: every mini game starts with a short how-to-play box.
@@ -43,6 +44,9 @@ Open `index.html` in any web browser (double-click it).
 - `js/supplyrun.js`: the Supply Run mini game (drive the truck, collect crates)
 - `js/favour.js`: the Favour mini game, Radio Signal (repeat the light pattern)
 - `js/research.js`: the Research Lab (research tree, lab room, speed-up puzzle)
+- `js/animals.js`: the Animal Kennel and the animal sprites
+- `js/calmpet.js`: the Calm Pet mini game (the Spinning Chair)
+- `js/landing.js`: the Safe Home landing mini game
 - `js/roomcrew.js`: crew walking and chatting in the main room
 - `js/fuelmix.js`: the Fuel Mix mini game
 - `js/wirebrain.js`: the Wire the Brain mini game
