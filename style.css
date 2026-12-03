@@ -130,6 +130,13 @@ body {
   white-space: nowrap;
 }
 
+/* The back arrow in the top-left corner of the hangar */
+#backArrow {
+  position: absolute; top: 12px; left: 12px; z-index: 2;
+  background: var(--edge); color: #fff; border-bottom-color: var(--edge-dark);
+  padding: 8px 10px; font-size: 0.9em;
+}
+
 /* Crew in the hangar: name label above each person */
 #crewSpots { position: absolute; inset: 4px; }
 .crewSpot {

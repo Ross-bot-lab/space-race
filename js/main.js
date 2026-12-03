@@ -110,6 +110,7 @@ function setMode(newMode) {
   document.getElementById('chefControls').hidden = mode !== 'chef';
   document.getElementById('hangarPanel').hidden = mode !== 'hangar';
   document.getElementById('crewSpots').hidden = mode !== 'hangar';
+  document.getElementById('backArrow').hidden = mode !== 'hangar';
   if (game) renderTopBar();
 }
 
@@ -738,6 +739,7 @@ function showCrewCard(c) {
     [{ label: 'CLOSE', onClick: hideDialog }]);
 }
 document.getElementById('leaveHangar').addEventListener('click', () => setMode('base'));
+document.getElementById('backArrow').addEventListener('click', () => { hideDialog(); setMode('base'); });
 
 // A tiny astronaut: helmet, visor and a suit in their role's colour
 const PERSON = [
