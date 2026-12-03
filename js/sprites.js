@@ -93,7 +93,7 @@ const Sprites = (function () {
   const JOB_COLORS = { pilot: '#8a5a3a', astronaut: '#ff8c42', engineer: '#d7263d', doctor: '#9be7ff', chef: '#f5f0e6' };
 
   // look = { job, skin, hair, country: 'usa' | 'ussr', suit: true for spacesuit, long: true for long hair }
-  // anim = { blink } to make them come alive
+  // anim = { blink, step } to make them come alive (step: 0 standing, 1 or 2 walking)
   function drawPerson(c, look, x, y, size = 1, anim = {}) {
     const flag = look.country === 'usa' ? '#3b6dff' : '#d7263d';
     const base = { K: '#1a1426', S: look.skin, E: '#1a1426', m: '#a0524a', H: look.hair, B: '#3a2a20', F: flag };
@@ -116,6 +116,9 @@ const Sprites = (function () {
       // longer hair that falls past the ears to the shoulders
       rows = withRows(rows, { 4: '.KHSESSESHK.', 5: '.KHSSSSSSHK.', 6: 'KHHSSmmSSHHK', 7: 'KHHKKSSKKHHK', 8: '.KH' + rows[8].slice(3, 9) + 'HK.' });
     }
+    // Walking: two stride poses for the legs (step 1 and step 2), 0 = standing
+    if (anim.step === 1) rows = withRows(rows, { 16: '..KPPKKPPK..', 17: '.KPPK..KPK..', 18: '.KBK...KBK..', 19: 'KBBK...KBBK.' });
+    if (anim.step === 2) rows = withRows(rows, { 16: '..KPPKKPPK..', 17: '..KPK..KPPK.', 18: '..KBK...KBK.', 19: '.KBBK...KBBK' });
     if (anim.blink) rows = withRows(rows, { 4: rows[4].replace(/E/g, 'S') });
     paint(c, rows, colors, x, y, size);
   }
