@@ -103,7 +103,10 @@ function showDialog(title, html, buttons) {
   const first = box.querySelector('button:not(:disabled)');
   if (first) first.focus();
 }
-function hideDialog() { dialog.hidden = true; }
+function hideDialog() {
+  dialog.hidden = true;
+  if (mode === 'room') refreshRoom();     // numbers in the room's panel may have changed
+}
 
 // ---------- 4. Switching between screens ----------
 function setMode(newMode) {
@@ -124,7 +127,8 @@ function setMode(newMode) {
   document.getElementById('hangarPanel').hidden = mode !== 'hangar';
   document.getElementById('crewSpots').hidden = mode !== 'hangar';
   document.getElementById('labPanel').hidden = mode !== 'lab';
-  document.getElementById('backArrow').hidden = mode !== 'hangar' && mode !== 'lab';
+  document.getElementById('roomPanel').hidden = mode !== 'room';
+  document.getElementById('backArrow').hidden = !['hangar', 'lab', 'room'].includes(mode);
   if (!inBase) document.getElementById('chatSpot').hidden = true;
   if (game && game.test && mode === 'base') game.ap = ACTION_POINTS;   // test mode: actions never run out
   if (game) renderTopBar();
@@ -247,13 +251,13 @@ function startGame(countryKey) {
 // Only the stations you have are shown. More will appear as you progress.
 // x, y, w, h is the clickable area on the 160 x 120 canvas.
 const STATIONS = [
-  { id: 'embassy',  name: 'EMBASSY', x: 2, y: 8, w: 30, h: 37, open: openEmbassy },
-  { id: 'lab',      name: 'LAB', x: 34, y: 12, w: 14, h: 33, open: openLab },
-  { id: 'kennel',   name: 'KENNEL', x: 52, y: 43, w: 27, h: 13, open: openKennel },
+  { id: 'embassy',  name: 'EMBASSY', x: 3, y: 31, w: 15, h: 42, open: openEmbassy },
+  { id: 'workshop', name: 'WORKSHOP', x: 18, y: 31, w: 15, h: 42, open: openWorkshop, low: true },
+  { id: 'lab',      name: 'LAB', x: 34, y: 12, w: 15, h: 61, open: openLab },
+  { id: 'canteen',  name: 'CANTEEN', x: 54, y: 35, w: 15, h: 38, open: openCanteen },
+  { id: 'kennel',   name: 'KENNEL', x: 70, y: 35, w: 15, h: 38, open: openKennel, low: true },
+  { id: 'depot',    name: 'SUPPLY DEPOT', x: 86, y: 58, w: 23, h: 38, open: openDepot },
   { id: 'goals',    name: 'GOALS', x: 111, y: 8, w: 20, h: 28, open: openGoals },
-  { id: 'workshop', name: 'WORKSHOP', x: 2, y: 46, w: 44, h: 50, open: openWorkshop },
-  { id: 'depot',    name: 'SUPPLY DEPOT', x: 47, y: 56, w: 30, h: 40, open: openDepot },
-  { id: 'canteen',  name: 'CANTEEN', x: 79, y: 50, w: 30, h: 46, open: openCanteen },
   { id: 'arcade',   name: 'ARCADE', x: 110, y: 40, w: 22, h: 56, open: openArcade },
   { id: 'hangar',   name: 'HANGAR', x: 134, y: 14, w: 24, h: 58, open: openHangar },
 ];
@@ -263,7 +267,7 @@ const STATIONS = [
   const holder = document.getElementById('hotspots');
   for (const s of STATIONS) {
     const btn = document.createElement('button');
-    btn.className = 'hotspot';
+    btn.className = 'hotspot' + (s.low ? ' low' : '');   // 'low' labels sit lower so they don't overlap their neighbours
     btn.style.left = (s.x / W * 100) + '%';
     btn.style.top = (s.y / H * 100) + '%';
     btn.style.width = (s.w / W * 100) + '%';
@@ -304,7 +308,7 @@ const TOOL_COLORS = { L: '#c9cde0' };
 const room = document.createElement('canvas');
 room.width = W;
 room.height = H;
-const WINDOW = { x: 52, y: 10, w: 52, h: 30 };
+const WINDOW = { x: 52, y: 10, w: 52, h: 22 };
 (function drawRoom() {
   const r = room.getContext('2d');
   // Ceiling
@@ -366,17 +370,8 @@ const WINDOW = { x: 52, y: 10, w: 52, h: 30 };
   }
   r.fillStyle = '#ffd166';
   r.fillRect(115, 29, 12, 2);
-  // Tool wall behind the workbench
-  r.fillStyle = '#4a3a2a';
-  r.fillRect(6, 48, 38, 20);
-  r.fillStyle = '#5c4a36';
-  for (let y = 50; y < 68; y += 4) for (let x = 8; x < 44; x += 4) r.fillRect(x, y, 1, 1);
-  // Utensil rack behind the canteen
-  r.fillStyle = '#8a8fb0';
-  r.fillRect(82, 52, 26, 1);
-  for (const x of [85, 91, 97, 103]) r.fillRect(x, 53, 1, 5);
-  r.fillStyle = '#5a3a1e';                 // a shelf for finished meals
-  r.fillRect(82, 64, 26, 2);
+  // Doors to the Embassy, Workshop, Canteen and Kennel (see rooms.js)
+  drawDoors(r);
   // The big hangar door on the right
   r.fillStyle = '#0b0f1a';
   r.fillRect(133, 13, 26, 61);
@@ -393,104 +388,31 @@ const WINDOW = { x: 52, y: 10, w: 52, h: 30 };
 function drawRoomFurniture() {
   const t = performance.now() / 1000;
 
-  // ---- Embassy: a world map under the flag, and the red telephone ----
-  ctx.fillStyle = '#1a1426'; ctx.fillRect(4, 30, 26, 14);
-  ctx.fillStyle = '#2a5a9e'; ctx.fillRect(5, 31, 24, 12);
-  ctx.fillStyle = '#3a8a4a';                  // little continents
-  ctx.fillRect(7, 33, 5, 3); ctx.fillRect(9, 36, 3, 4); ctx.fillRect(15, 32, 4, 3);
-  ctx.fillRect(16, 35, 3, 5); ctx.fillRect(21, 33, 6, 3); ctx.fillRect(24, 37, 3, 2);
+  // ---- Embassy door: a red light blinks when the telephone is ringing ----
   const ringing = game && Object.values(game.allies).some((a) => a.message);
-  const shake = ringing && Math.floor(t * 8) % 2 ? 1 : 0;
-  ctx.fillStyle = '#1a1426'; ctx.fillRect(22 + shake, 40, 9, 5);
-  ctx.fillStyle = '#d7263d'; ctx.fillRect(23 + shake, 41, 7, 3);
-  ctx.fillRect(22 + shake, 39, 9, 1);
-  if (ringing && Math.floor(t * 2) % 2) {     // a little "ring!" sparkle
-    ctx.fillStyle = '#ffd166'; ctx.fillRect(32, 37, 1, 2); ctx.fillRect(20, 37, 1, 2);
-  }
-
-  // ---- Workshop: tools on the wall, a bench, the parts you've built ----
-  drawSprite(SPANNER, TOOL_COLORS, 9, 51, 1);
-  drawSprite(SPANNER, TOOL_COLORS, 14, 51, 1);
-  ctx.fillStyle = '#ffd166';               // a blueprint pinned up
-  ctx.fillRect(20, 51, 14, 10);
-  ctx.fillStyle = '#3b6dff';
-  ctx.fillRect(21, 52, 12, 8);
-  ctx.fillStyle = '#9be7ff';
-  ctx.fillRect(23, 54, 8, 1);
-  ctx.fillRect(26, 55, 2, 4);
-  ctx.fillStyle = '#e05d5d';               // a hammer
-  ctx.fillRect(37, 51, 5, 2);
-  ctx.fillStyle = '#8a6a4a';
-  ctx.fillRect(39, 53, 1, 6);
-  ctx.fillStyle = '#7a5230';               // bench top and legs
-  ctx.fillRect(4, 78, 40, 4);
-  ctx.fillStyle = '#5a3a1e';
-  ctx.fillRect(4, 82, 40, 1);
-  ctx.fillRect(6, 83, 3, 12);
-  ctx.fillRect(39, 83, 3, 12);
-  if (game && game.parts.engine) {
-    drawSprite(ENGINE, ENGINE_COLORS, 6, 65, 1);
-  } else {
-    ctx.fillStyle = '#3a4560';
-    ctx.fillRect(8, 74, 12, 4);
-  }
-  if (game && game.parts.guidance) {
-    ctx.fillStyle = '#0b0f1a';
-    ctx.fillRect(26, 68, 16, 10);
-    ctx.fillStyle = '#4a5470';
-    ctx.fillRect(27, 69, 14, 9);
-    const blink = Math.floor(t / 0.4) % 3;
-    ctx.fillStyle = blink === 0 ? '#3ddc84' : '#1f5c3d';
-    ctx.fillRect(29, 71, 2, 2);
-    ctx.fillStyle = blink === 1 ? '#ffd166' : '#6b5520';
-    ctx.fillRect(33, 71, 2, 2);
-    ctx.fillStyle = blink === 2 ? '#9be7ff' : '#2a5a6b';
-    ctx.fillRect(37, 71, 2, 2);
-  } else {
-    ctx.fillStyle = '#3a4560';
-    ctx.fillRect(28, 74, 12, 4);
-  }
+  ctx.fillStyle = ringing && Math.floor(t * 3) % 2 ? '#ff4d5e' : '#5a1a22';
+  ctx.fillRect(9, 29, 3, 2);
+  // ---- Kennel door: a red light when an animal is hungry ----
+  const hungryPet = game && game.animals.some(animalHungry);
+  ctx.fillStyle = hungryPet && Math.floor(t * 3) % 2 ? '#ff4d5e' : '#1f5c3d';
+  ctx.fillRect(76, 33, 3, 2);
 
   // ---- Supply depot: a desk with stacked crates and a clipboard ----
-  drawSprite(CRATE, CRATE_COLORS, 49, 70, 1);
-  drawSprite(CRATE, CRATE_COLORS, 59, 70, 1);
-  drawSprite(CRATE, CRATE_COLORS, 54, 62, 1);
+  drawSprite(CRATE, CRATE_COLORS, 88, 70, 1);
+  drawSprite(CRATE, CRATE_COLORS, 98, 70, 1);
+  drawSprite(CRATE, CRATE_COLORS, 93, 62, 1);
   ctx.fillStyle = '#6d7a9c';
-  ctx.fillRect(48, 78, 28, 4);
+  ctx.fillRect(87, 78, 22, 4);
   ctx.fillStyle = '#4a5470';
-  ctx.fillRect(48, 82, 28, 13);
+  ctx.fillRect(87, 82, 22, 13);
   ctx.fillStyle = '#3a4560';
-  ctx.fillRect(50, 85, 10, 1);
-  ctx.fillRect(64, 85, 10, 1);
+  ctx.fillRect(89, 85, 8, 1);
+  ctx.fillRect(99, 85, 8, 1);
   ctx.fillStyle = '#e8e6ff';
-  ctx.fillRect(69, 73, 6, 5);
+  ctx.fillRect(102, 73, 6, 5);
   ctx.fillStyle = '#8a8fb0';
-  ctx.fillRect(70, 74, 4, 1);
-  ctx.fillRect(70, 76, 3, 1);
-
-  // ---- Canteen: a counter with a cooking pot and bowls of food ----
-  ctx.fillStyle = '#e8e6ff';
-  ctx.fillRect(80, 78, 28, 4);
-  ctx.fillStyle = '#b0b4c8';
-  ctx.fillRect(80, 82, 28, 13);
-  ctx.fillStyle = '#d7263d';
-  ctx.fillRect(80, 86, 28, 2);
-  ctx.fillStyle = '#8a8fb0';               // pot
-  ctx.fillRect(86, 70, 14, 8);
-  ctx.fillStyle = '#4a4f72';
-  ctx.fillRect(85, 70, 16, 2);
-  ctx.fillStyle = '#e8e6ff';               // steam rising from the pot
-  for (let i = 0; i < 3; i++) {
-    const sy = 68 - ((t * 6 + i * 4) % 12);
-    ctx.fillRect(89 + i * 4, Math.round(sy), 1, 2);
-  }
-  const meals = game ? Math.min(game.food.length, 6) : 0;
-  for (let i = 0; i < meals; i++) {       // bowls on the shelf
-    ctx.fillStyle = '#e8e6ff';
-    ctx.fillRect(83 + i * 4, 61, 3, 3);
-    ctx.fillStyle = '#c8a165';
-    ctx.fillRect(83 + i * 4, 61, 3, 1);
-  }
+  ctx.fillRect(103, 74, 4, 1);
+  ctx.fillRect(103, 76, 3, 1);
 
   // ---- Arcade: a tall cabinet with a glowing screen ----
   ctx.fillStyle = '#0b0f1a';
@@ -564,7 +486,6 @@ function drawBase() {
   drawSpace();                 // space shows through the window
   ctx.drawImage(room, 0, 0);
   drawRoomFurniture();
-  drawKennel();
 }
 
 // ---------- 7. Inside the rooms ----------
@@ -636,8 +557,7 @@ function openWorkshop() {
       onClick: () => (p.chooseWorker ? chooseWelder(key) : buildPart(key)),
     });
   }
-  buttons.push({ label: 'LEAVE', onClick: hideDialog });
-  showDialog('WORKSHOP', html, buttons);
+  showRoom('workshop', 'WORKSHOP', html, buttons);
 }
 
 // ---- Who welds the fuel tank? The engineer, or try your luck with someone else ----
@@ -715,7 +635,7 @@ function buildPart(key, worker = crewMember('engineer'), skill = 3) {
       for (const k of Object.keys(game.parts)) total += 1 + game.parts[k].quality / 100 * 4 + ((game.parts[k].mk || 1) - 1) * 2;
       game.progress = Math.max(game.progress, total);
       const verdict = quality >= 80 ? 'Superb work!' : quality >= 50 ? 'Solid work.' : 'Rough work. It may fail early!';
-      setMode('base');
+      setMode('room');
       showDialog(name + ' BUILT',
         `<p>Quality <span class="gold">${quality}%</span>. ${verdict}</p>` +
         `<p>It should last about ${launches} launch${launches === 1 ? '' : 'es'}.</p>` +
@@ -876,7 +796,7 @@ function openCanteen() {
   const chef = crewMember('chef');
   const goingOff = game.food.filter((f) => game.turn - f.made >= FOOD_GOES_OFF - 1).length;
   const hungry = game.crew.filter(isHungry).length;
-  showDialog('CANTEEN',
+  showRoom('canteen', 'CANTEEN',
     `<p>Meals ready: <span class="gold">${game.food.length}</span>` +
     (goingOff ? ` <span class="red">(${goingOff} will go off at the end of this season!)</span>` : '') + '</p>' +
     `<p>Hungry crew: <span class="${hungry ? 'red' : 'green'}">${hungry}</span> of ${game.crew.length}</p>` +
@@ -901,7 +821,7 @@ function cookMeals() {
       work('chef', 20);
       for (let i = 0; i < meals; i++) game.food.push({ made: game.turn });
       game.stats.meals += meals;
-      setMode('base');
+      setMode('room');
       showDialog('MEALS COOKED',
         `<p>${chef.name} cooked <span class="gold">${meals}</span> meal${meals === 1 ? '' : 's'}.</p>` +
         '<p class="sky">Feed your crew at the Canteen before the food goes off.</p>',
@@ -957,10 +877,10 @@ function openHangar() {
     const pos = crewPosition(i);
     const btn = document.createElement('button');
     btn.className = 'crewSpot';
-    btn.style.left = ((pos.x) / W * 100) + '%';
-    btn.style.top = ((pos.y - 4) / H * 100) + '%';
-    btn.style.width = (24 / W * 100) + '%';
-    btn.style.height = (44 / H * 100) + '%';
+    btn.style.left = ((pos.x - 2) / W * 100) + '%';
+    btn.style.top = ((pos.y - 6) / H * 100) + '%';
+    btn.style.width = (16 / W * 100) + '%';
+    btn.style.height = (27 / H * 100) + '%';
     btn.innerHTML = `<span>${c.name.replace('DR ', '').split(' ')[0]}</span>`;
     btn.setAttribute('aria-label', 'About ' + c.name);
     btn.addEventListener('click', () => { if (dialog.hidden) showCrewCard(c); });
@@ -970,7 +890,7 @@ function openHangar() {
 
 // Where each crew member stands in the hangar picture
 function crewPosition(i) {
-  return { x: 87 + (i % 3) * 24, y: i < 3 ? 14 : 58 };
+  return { x: 98 + (i % 3) * 20, y: i < 3 ? 46 : 76 };
 }
 
 // The card that pops up when you click a crew member
@@ -1160,11 +1080,11 @@ function drawHangar() {
   game.crew.forEach((c, i) => {
     const { x: px, y: py } = crewPosition(i);
     const blink = (t + i * 0.7) % 3.2 > 3.05;
-    Sprites.drawPerson(ctx, crewLook(c), px, py + (isHungry(c) ? 2 : 0), 2, { blink });   // hungry crew droop a little
+    Sprites.drawPerson(ctx, crewLook(c), px, py + (isHungry(c) ? 1 : 0), 1, { blink });   // hungry crew droop a little
     ctx.fillStyle = '#0b0f1a';
-    ctx.fillRect(px + 2, py - 3, 20, 2);
+    ctx.fillRect(px + 1, py - 4, 10, 2);
     ctx.fillStyle = isHungry(c) ? '#d7263d' : '#3ddc84';
-    ctx.fillRect(px + 2, py - 3, Math.round(c.full / 5), 2);
+    ctx.fillRect(px + 1, py - 4, Math.round(c.full / 10), 2);
   });
 }
 
@@ -1306,7 +1226,7 @@ function openEmbassy() {
       `<span class="${color}">${word}</span></div>`;
   }).join('');
   const waiting = Object.values(game.allies).filter((a) => a.message);
-  showDialog('EMBASSY',
+  showRoom('embassy', 'EMBASSY',
     '<p class="sky">Friends around the world can trade with you and send gifts. Keep them happy!</p>' + rows +
     (waiting.length ? `<p class="gold">The red telephone is ringing! ${waiting.length} message${waiting.length > 1 ? 's' : ''} waiting.</p>` :
       '<p>No messages right now. New ones arrive each season.</p>'),
@@ -1345,7 +1265,7 @@ function answerAlly(ally, i) {
         changeFriendship(ally, gain);
         const reward = Math.round(score / 100 * 3);          // up to 3 of each material
         for (const k of Object.keys(MATERIAL_NAMES)) game.materials[k] += reward;
-        setMode('base');
+        setMode('room');
         showDialog('FAVOUR DONE',
           `<p>Radio signal: <span class="gold">${score}%</span></p>` +
           `<p class="green">${ally.name} is grateful! Friendship +${gain}.</p>` +
@@ -1468,6 +1388,8 @@ function loop(now) {
   } else if (mode === 'landing') {
     Landing.update(dt);
     Landing.draw();
+  } else if (mode === 'room') {
+    drawRoomScene();
   } else if (mode === 'lab') {
     drawLab();
   } else {

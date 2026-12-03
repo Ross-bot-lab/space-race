@@ -329,3 +329,20 @@ button.big { padding: 14px 18px; }
 #landControls[hidden] { display: none; }
 #landControls button { padding: 16px; background: var(--edge); color: #fff; border-bottom-color: var(--edge-dark); touch-action: none; user-select: none; }
 #landControls #landChute { background: #c81d34; border-bottom-color: #7a1020; }
+
+/* Rooms off the hallway: a panel under the room picture */
+#roomPanel { display: flex; flex-direction: column; gap: 10px; }
+#roomPanel[hidden] { display: none; }
+#roomBox {
+  background: var(--panel); border: 3px solid var(--edge-dark); border-radius: 6px;
+  padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; line-height: 1.6;
+}
+#roomTitle { color: var(--gold); font-size: 1.1em; }
+#roomInfo p { margin: 0 0 6px; }
+#roomButtons { display: flex; flex-wrap: wrap; gap: 8px; }
+#leaveRoom { align-self: flex-end; }
+
+.hotspot.low span { margin-bottom: -3.2em; }
+.petRow { text-align: left; margin-bottom: 8px; line-height: 1.9; }
+.petRow .bar { display: inline-block; height: 8px; background: #1b1240; border: 1px solid var(--edge); vertical-align: middle; margin-right: 8px; }
+.petRow .bar i { display: block; height: 100%; }

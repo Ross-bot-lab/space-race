@@ -73,19 +73,19 @@ function openKennel() {
   const rows = game.animals.map((a, i) => {
     const status = animalHungry(a) ? '<span class="red">HUNGRY</span>' :
       animalReady(a) ? '<span class="green">READY TO FLY</span>' : '<span class="gold">NEEDS TRAINING</span>';
-    return `<div class="allyRow"><span class="gold">${a.name}</span> <span class="sky">${KIND_WORDS[a.kind]}</span><br>` +
+    return `<div class="petRow"><span class="gold">${a.name}</span> <span class="sky">${KIND_WORDS[a.kind]}</span><br>` +
       `FOOD <span class="bar" style="width:60px"><i style="width:${a.full}%;background:${animalHungry(a) ? 'var(--red)' : 'var(--green)'}"></i></span> ` +
       `TRAINING <span class="bar" style="width:60px"><i style="width:${a.training}%;background:var(--sky)"></i></span> ` +
       `${status}${a.flights ? ` <span class="gold">&#9733; ${a.flights} flight${a.flights === 1 ? '' : 's'}</span>` : ''}</div>`;
   }).join('');
   const hungry = game.animals.filter((a) => a.full < 100);
   const feedCost = hungry.length * ANIMAL_FOOD_COST;
-  showDialog('ANIMAL KENNEL',
+  showRoom('kennel', 'ANIMAL KENNEL',
     '<p class="sky">Animals fly before people do. Keep them fed, train them in the Spinning Chair, ' +
     'then pick ANIMAL FLIGHT in the Hangar.</p>' + rows +
     `<p>Training needs a fed animal and 1 action. Training ${ANIMAL_READY_TRAINING}% or more = ready to fly.</p>`,
     [
-      { label: `FEED ALL (${game.me.money(feedCost)})`, disabled: !hungry.length || game.budget < feedCost, onClick: feedAnimals },
+      { label: hungry.length ? `FEED ALL (${game.me.money(feedCost)})` : "ALL FED", disabled: !hungry.length || game.budget < feedCost, onClick: feedAnimals },
       { label: 'TRAIN', disabled: game.ap < 1, onClick: chooseTrainee },
       { label: 'LEAVE', onClick: hideDialog },
     ]);
@@ -116,7 +116,7 @@ function trainAnimal(a) {
       const before = a.training;
       a.training = Math.max(a.training, score);
       a.full = Math.max(0, a.full - 15);
-      setMode('base');
+      setMode('room');
       showDialog('TRAINING DONE',
         `<p>${a.name} stayed <span class="gold">${score}%</span> calm in the Spinning Chair.</p>` +
         (a.training > before ? `<p class="green">Training is now ${a.training}%!</p>` : `<p>Training stays at ${a.training}% (beat it next time).</p>`) +

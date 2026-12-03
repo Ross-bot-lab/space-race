@@ -10,7 +10,7 @@ Open `index.html` in any web browser (double-click it).
 ## What's here so far
 
 - **Country picker**: lead the USA or the Soviet Union. Each side has different money and materials.
-- **Space centre**: the home screen. Click a building to go inside.
+- **Space centre**: the home screen is a hallway with doors. Click a door to go into a room (Embassy, Workshop, Lab, Canteen, Kennel), and BACK to return. Each room has its own picture, the crew member who works there, and a panel of buttons. The flag, window, Mars poster, arcade and Supply Depot stay in the hallway.
   - **Workshop**: build your Mk1 engine (Fuel Mix mini game) and guidance computer (Wire the Brain mini game).
   - **Supply Depot**: collect metal, fuel and electronics.
   - **Canteen**: cook meals in the Quick Chef mini game and feed your crew. Meals go off after 2 seasons.
@@ -43,6 +43,7 @@ Open `index.html` in any web browser (double-click it).
 - `js/launch.js`: launch day (countdown, steering past obstacles, fixing leaks)
 - `js/supplyrun.js`: the Supply Run mini game (drive the truck, collect crates)
 - `js/favour.js`: the Favour mini game, Radio Signal (repeat the light pattern)
+- `js/rooms.js`: the rooms off the hallway (room pictures, doors, the room panel)
 - `js/research.js`: the Research Lab (research tree, lab room, speed-up puzzle)
 - `js/animals.js`: the Animal Kennel and the animal sprites
 - `js/calmpet.js`: the Calm Pet mini game (the Spinning Chair)
