@@ -177,6 +177,9 @@ function readSave() {
     return data && COUNTRIES[data.countryKey] ? data : null;
   } catch (e) { return null; }
 }
+function clearSave() {                  // restarting wipes the old save
+  try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* nothing saved: fine */ }
+}
 function saveGame() {
   // "me" and "rival" hold functions, so we save just the country key and rebuild them on load
   const { me, rival, ...rest } = game;
@@ -1112,9 +1115,9 @@ document.getElementById('restartBtn').addEventListener('click', () => {
   if (!dialog.hidden || mode !== 'base') return;
   showDialog('RESTART?',
     '<p>Start a brand new game from spring 1957?</p>' +
-    '<p class="red">Everything in this game will be lost.</p>',
+    '<p class="red">Everything in this game will be lost, including your saved game.</p>',
     [
-      { label: 'YES, RESTART', onClick: showCountryPicker },
+      { label: 'YES, RESTART', onClick: () => { clearSave(); showCountryPicker(); } },
       { label: 'NO, KEEP PLAYING', onClick: hideDialog },
     ]);
 });
