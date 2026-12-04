@@ -363,3 +363,6 @@ button.big { padding: 14px 18px; }
 
 /* 2-player mode: which player's turn it is, in the top bar */
 .playerTag { background: var(--you); color: #fff; padding: 0 4px; border: 1px solid var(--edge); }
+
+/* the secret flag button: invisible, you have to find it */
+.hotspot.secret, .hotspot.secret:hover, .hotspot.secret:focus-visible { border-color: transparent; background: none; }

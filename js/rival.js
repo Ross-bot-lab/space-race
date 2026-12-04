@@ -18,6 +18,7 @@ const FIRSTS = [
   { key: 'animal',    name: 'FIRST ANIMAL IN SPACE', target: 9 },
   { key: 'person',    name: 'FIRST PERSON IN SPACE', target: 15 },
   { key: 'spacewalk', name: 'FIRST SPACEWALK',       target: 20 },
+  { key: 'moon',      name: 'FIRST ON THE MOON',     target: 32 },
 ];
 const STREAK_TO_SHAKE = 3;
 const GIVE_UP_BELOW = 20;        // rival morale under this: they start to give up

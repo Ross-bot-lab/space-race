@@ -21,6 +21,10 @@ const RESEARCH = {
                says: 'Gold foil: hardly any leaks.' },
   capsule:   { name: 'CREWED CAPSULE', cost: 500, seasons: 5, needs: ['engine3', 'guidance3', 'tank3'],
                says: 'A capsule that can carry a person into space! (An animal must fly first.)' },
+  moonrocket: { name: 'MOON ROCKET', cost: 700, seasons: 5, needs: ['capsule'],
+               says: 'A giant rocket strong enough to fly all the way to the Moon.' },
+  lander:    { name: 'MOON LANDER', cost: 600, seasons: 4, needs: ['capsule'],
+               says: 'A little spider-legged ship that lands on the Moon and takes off again.' },
 };
 const PART_WORDS = { engine: 'ENGINE', guidance: 'GUIDANCE', tank: 'FUEL TANK' };
 
@@ -56,8 +60,8 @@ function renderLabPanel() {
   } else {
     html += '<div class="labNow"><span class="sky">No research going on. Pick a project below (1 action + money).</span></div>';
   }
-  // three rows: Mk2, Mk3, capsule
-  const rows = [['engine2', 'guidance2', 'tank2'], ['engine3', 'guidance3', 'tank3'], ['capsule']];
+  // four rows: Mk2, Mk3, capsule, then the Moon
+  const rows = [['engine2', 'guidance2', 'tank2'], ['engine3', 'guidance3', 'tank3'], ['capsule'], ['moonrocket', 'lander']];
   html += rows.map((row) => '<div class="labRow">' + row.map((key) => {
     const p = RESEARCH[key];
     const done = r.done[key];
@@ -137,6 +141,11 @@ function finishResearch() {
   game.research.current = null;
   logEvent(`Finished research: ${p.name}.`);
   game.progress = Math.min(100, game.progress + (key === 'capsule' ? 6 : 2));
+  if (key === 'moonrocket' || key === 'lander') {
+    return game.research.done.moonrocket && game.research.done.lander
+      ? `RESEARCH DONE: ${p.name}! You can now launch a MOON MISSION from the Hangar!`
+      : `RESEARCH DONE: ${p.name}! Now research the ${key === 'lander' ? 'MOON ROCKET' : 'MOON LANDER'} too.`;
+  }
   if (key === 'capsule') return 'RESEARCH DONE: the CREWED CAPSULE is ready! People can fly in space soon.';
   return `RESEARCH DONE: ${p.name}! Build it in the Workshop.`;
 }

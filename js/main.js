@@ -119,10 +119,10 @@ function setMode(newMode) {
   document.getElementById('topbar').hidden = mode === 'pick';
   document.getElementById('baseBar').hidden = !inBase;
   document.getElementById('hotspots').hidden = !inBase;
-  document.getElementById('hud').hidden = !['fuelmix', 'wire', 'chef', 'seam', 'flight', 'supply', 'favour', 'calm', 'landing', 'sim', 'orbit', 'walk'].includes(mode);
+  document.getElementById('hud').hidden = !['fuelmix', 'wire', 'chef', 'seam', 'flight', 'supply', 'favour', 'calm', 'landing', 'sim', 'orbit', 'walk', 'cruise', 'moonland', 'moonwalk'].includes(mode);
   document.getElementById('simControls').hidden = mode !== 'sim';
   document.getElementById('snapControls').hidden = mode !== 'orbit';
-  document.getElementById('walkControls').hidden = mode !== 'walk';
+  document.getElementById('walkControls').hidden = !['walk', 'cruise', 'moonland', 'moonwalk'].includes(mode);
   document.getElementById('calmControls').hidden = mode !== 'calm';
   document.getElementById('landControls').hidden = mode !== 'landing';
   document.getElementById('radioControls').hidden = mode !== 'favour';
@@ -274,6 +274,7 @@ function startTestGame(countryKey) {
   for (const a of game.animals) { a.full = 100; a.training = 60; }   // test mode: animals ready to fly
   game.research.done.capsule = true; game.done.animalFlight = true;   // test mode: crewed flights unlocked
   crewMember('pilot').trained = 60;                                   // test mode: the pilot is trained
+  game.research.done.moonrocket = true; game.research.done.lander = true;   // test mode: Moon missions unlocked
   for (let i = 0; i < 6; i++) game.food.push({ made: 0 });
   setMode('base');
   hideDialog();
@@ -307,6 +308,7 @@ const STATIONS = [
   { id: 'goals',    name: 'GOALS', x: 111, y: 8, w: 20, h: 28, open: openGoals },
   { id: 'arcade',   name: 'ARCADE', x: 110, y: 40, w: 22, h: 56, open: openArcade },
   { id: 'hangar',   name: 'HANGAR', x: 134, y: 14, w: 24, h: 58, open: openHangar },
+  { id: 'flag',     name: '', x: 5, y: 12, w: 24, h: 17, open: openFlag, secret: true },   // a secret!
 ];
 
 // Make a clickable button over each station
@@ -315,16 +317,50 @@ const STATIONS = [
   for (const s of STATIONS) {
     const btn = document.createElement('button');
     btn.className = 'hotspot' + (s.low ? ' low' : '');   // 'low' labels sit lower so they don't overlap their neighbours
+    if (s.secret) btn.className += ' secret';           // no label and no outline: you have to find it
     btn.style.left = (s.x / W * 100) + '%';
     btn.style.top = (s.y / H * 100) + '%';
     btn.style.width = (s.w / W * 100) + '%';
     btn.style.height = (s.h / H * 100) + '%';
     btn.innerHTML = `<span>${s.name}</span>`;
-    btn.setAttribute('aria-label', 'Go to the ' + s.name.toLowerCase());
+    btn.setAttribute('aria-label', s.secret ? 'Your flag' : 'Go to the ' + s.name.toLowerCase());
     btn.addEventListener('click', () => { if (dialog.hidden) s.open(); });
     holder.appendChild(btn);
   }
 })();
+
+// ---------- Easter egg: click your flag for a message from your leaders ----------
+const FLAG_MESSAGES = {
+  usa: [
+    ['THE WHITE HOUSE', 'The President says: "The whole nation is cheering for you, Director. Keep reaching for the stars!"'],
+    ['CONGRESS', '"Both sides of Congress agree on one thing: our space program is the best in the world!"'],
+    ['THE WHITE HOUSE', '"The President watched your last test on television and gave a big thumbs up!"'],
+    ['A SCHOOL CLASS', '"Our whole class wants to be astronauts when we grow up. Thank you!"'],
+    ['THE GOVERNOR', '"Our state is proud to help build your rockets. Keep up the great work!"'],
+    ['THE WHITE HOUSE', '"We choose to keep going, not because it is easy, but because it is hard!"'],
+  ],
+  ussr: [
+    ['THE KREMLIN', 'The Premier says: "The whole Soviet Union is proud of you, Comrade Director!"'],
+    ['MOSCOW RADIO', '"Tonight\'s news: our brave space workers lead the way to the stars!"'],
+    ['THE KREMLIN', '"The Premier watched your last test and cheered loudly. Keep going!"'],
+    ['A SCHOOL CLASS', '"Our whole class wants to be cosmonauts when we grow up. Thank you!"'],
+    ['THE FACTORY WORKERS', '"Our factory works day and night to build your rockets. Good luck, comrades!"'],
+    ['THE KREMLIN', '"The stars are waiting for us. Onward, Comrade Director!"'],
+  ],
+};
+function openFlag() {
+  const list = FLAG_MESSAGES[game.countryKey];
+  const [from, text] = list[Math.floor(Math.random() * list.length)];
+  let secret = '';
+  if (!game.done.foundFlag) {                // the first time you find it: a little reward
+    game.done.foundFlag = true;
+    game.budget += 50;
+    for (const c of game.crew) c.mood = Math.min(100, c.mood + 5);
+    renderTopBar();
+    secret = `<p class="gold">&#11088; You found a secret! Your leaders send ${game.me.money(50)} and your crew feel a bit happier.</p>`;
+  }
+  showDialog('A MESSAGE FROM ' + from, `<p>${text}</p>` + secret, [{ label: 'THANK YOU!', onClick: hideDialog }]);
+}
 
 // A wooden crate sprite
 const CRATE = [
@@ -969,10 +1005,13 @@ document.getElementById('launchBtn').addEventListener('click', () => {
     (ready.length ? '' : '<p class="red">No animals are ready to fly yet. Feed and train them at the Kennel.</p>') +
     '<p><span class="gold">CREWED FLIGHT:</span> send a trained person into space! ' +
     (crewedUnlocked() ? '<span class="green">Ready to go.</span>' :
-      `<span class="red">Needs ${[game.research.done.capsule ? '' : 'the CREWED CAPSULE (Research Lab)', game.done.animalFlight ? '' : 'a successful animal flight'].filter(Boolean).join(' and ')}.</span>`) + '</p>',
+      `<span class="red">Needs ${[game.research.done.capsule ? '' : 'the CREWED CAPSULE (Research Lab)', game.done.animalFlight ? '' : 'a successful animal flight'].filter(Boolean).join(' and ')}.</span>`) + '</p>' +
+    (game.research.done.capsule ? '<p><span class="gold">MOON MISSION:</span> fly to the Moon, land and walk on it! ' +
+      (moonUnlocked() ? '<span class="green">Ready to go.</span>' : `<span class="red">Needs ${moonNeeds()}.</span>`) + '</p>' : ''),
     [{ label: '&#128752; SATELLITE', onClick: () => { hideDialog(); doLaunch(null); } }]
       .concat(ready.map((a) => ({ label: 'FLY ' + a.name, onClick: () => { hideDialog(); doLaunch(a); } })))
       .concat(crewedUnlocked() ? [{ label: '&#128104;&#8205;&#128640; CREWED FLIGHT', onClick: chooseFlyer }] : [])
+      .concat(moonUnlocked() ? [{ label: '&#127765; MOON MISSION', onClick: chooseMoonCrew }] : [])
       .concat([{ label: 'CANCEL', onClick: hideDialog }]));
 });
 function doLaunch(animal) {
@@ -1201,12 +1240,14 @@ const GOALS = [
   { text: 'Bring an animal home safely from space', bar: true, done: () => game.done.animalFlight },
   { text: 'Send a person into space', bar: true, done: () => game.done.personInSpace },
   { text: 'Finish a research project in the Research Lab', bar: true, done: () => Object.keys(game.research.done).length > 0 },
-  { text: 'Research the CREWED CAPSULE (top of the tree)', bar: true, done: () => game.research.done.capsule },
+  { text: 'Research the CREWED CAPSULE', bar: true, done: () => game.research.done.capsule },
+  { text: 'Research the MOON ROCKET and MOON LANDER', bar: true, done: () => game.research.done.moonrocket && game.research.done.lander },
+  { text: 'Land a person on the Moon', bar: true, done: () => game.done.moonLanding },
   { text: 'Make a good friend at the Embassy (friendship 60+)', done: () => game.done.goodFriend },
   { text: 'Collect 20 materials on supply runs', count: () => game.stats.collected, of: 20 },
   { text: 'Cook 10 meals in the Canteen', count: () => game.stats.meals, of: 10 },
 ];
-const FUTURE_GOALS = ['Land on the Moon', 'Build a base on Mars and bring the crew home'];
+const FUTURE_GOALS = ['Build a base on Mars and bring the crew home'];
 
 function openGoals() {
   const isDone = (g) => (g.count ? g.count() >= g.of : !!g.done());
@@ -1465,6 +1506,15 @@ function loop(now) {
   } else if (mode === 'orbit') {
     Orbit.update(dt);
     Orbit.draw();
+  } else if (mode === 'cruise') {
+    MoonCruise.update(dt);
+    MoonCruise.draw();
+  } else if (mode === 'moonland') {
+    MoonLand.update(dt);
+    MoonLand.draw();
+  } else if (mode === 'moonwalk') {
+    MoonWalk.update(dt);
+    MoonWalk.draw();
   } else if (mode === 'walk') {
     Spacewalk.update(dt);
     Spacewalk.draw();
