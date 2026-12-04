@@ -188,10 +188,10 @@ function drawRoomScene() {
 // ---------- Doors in the hallway ----------
 // x, y, w, h on the 160 x 120 room. colour is the door, icon draws a little picture on it.
 const DOORS = [
-  { room: 'embassy',  x: 4,  y: 32, w: 13, h: 40, color: '#3b6dff', dark: '#2a4aa0' },
-  { room: 'workshop', x: 19, y: 32, w: 13, h: 40, color: '#ff8c42', dark: '#b05a20' },
-  { room: 'canteen',  x: 55, y: 36, w: 13, h: 36, color: '#d7263d', dark: '#8a1828' },
-  { room: 'kennel',   x: 71, y: 36, w: 13, h: 36, color: '#3ddc84', dark: '#1f8a50' },
+  { room: 'embassy',  x: 2,  y: 32, w: 18, h: 40, color: '#3b6dff', dark: '#2a4aa0' },
+  { room: 'workshop', x: 22, y: 32, w: 18, h: 40, color: '#ff8c42', dark: '#b05a20' },
+  { room: 'canteen',  x: 62, y: 34, w: 18, h: 38, color: '#d7263d', dark: '#8a1828' },
+  { room: 'kennel',   x: 84, y: 34, w: 18, h: 38, color: '#3ddc84', dark: '#1f8a50' },
 ];
 function drawDoors(r) {
   for (const d of DOORS) {

@@ -251,12 +251,12 @@ function startGame(countryKey) {
 // Only the stations you have are shown. More will appear as you progress.
 // x, y, w, h is the clickable area on the 160 x 120 canvas.
 const STATIONS = [
-  { id: 'embassy',  name: 'EMBASSY', x: 3, y: 31, w: 15, h: 42, open: openEmbassy },
-  { id: 'workshop', name: 'WORKSHOP', x: 18, y: 31, w: 15, h: 42, open: openWorkshop, low: true },
-  { id: 'lab',      name: 'LAB', x: 34, y: 12, w: 15, h: 61, open: openLab },
-  { id: 'canteen',  name: 'CANTEEN', x: 54, y: 35, w: 15, h: 38, open: openCanteen },
-  { id: 'kennel',   name: 'KENNEL', x: 70, y: 35, w: 15, h: 38, open: openKennel, low: true },
-  { id: 'depot',    name: 'SUPPLY DEPOT', x: 86, y: 58, w: 23, h: 38, open: openDepot },
+  { id: 'embassy',  name: 'EMBASSY', x: 1, y: 31, w: 20, h: 42, open: openEmbassy },
+  { id: 'workshop', name: 'WORKSHOP', x: 21, y: 31, w: 20, h: 42, open: openWorkshop, low: true },
+  { id: 'lab',      name: 'LAB', x: 42, y: 12, w: 18, h: 61, open: openLab },
+  { id: 'canteen',  name: 'CANTEEN', x: 61, y: 33, w: 20, h: 40, open: openCanteen },
+  { id: 'kennel',   name: 'KENNEL', x: 83, y: 33, w: 20, h: 40, open: openKennel, low: true },
+  { id: 'depot',    name: 'SUPPLY DEPOT', x: 85, y: 74, w: 24, h: 22, open: openDepot },
   { id: 'goals',    name: 'GOALS', x: 111, y: 8, w: 20, h: 28, open: openGoals },
   { id: 'arcade',   name: 'ARCADE', x: 110, y: 40, w: 22, h: 56, open: openArcade },
   { id: 'hangar',   name: 'HANGAR', x: 134, y: 14, w: 24, h: 58, open: openHangar },
@@ -308,7 +308,7 @@ const TOOL_COLORS = { L: '#c9cde0' };
 const room = document.createElement('canvas');
 room.width = W;
 room.height = H;
-const WINDOW = { x: 52, y: 10, w: 52, h: 22 };
+const WINDOW = { x: 64, y: 10, w: 42, h: 19 };
 (function drawRoom() {
   const r = room.getContext('2d');
   // Ceiling
@@ -332,19 +332,19 @@ const WINDOW = { x: 52, y: 10, w: 52, h: 22 };
   r.fillRect(WINDOW.x + WINDOW.w, WINDOW.y, 2, WINDOW.h);
   r.fillRect(WINDOW.x + WINDOW.w / 2 - 1, WINDOW.y, 2, WINDOW.h);
   // The Research Lab door, with a little round window and a sign
-  r.fillStyle = '#1a1426'; r.fillRect(34, 12, 15, 61);
-  r.fillStyle = '#c9cde0'; r.fillRect(35, 13, 13, 60);
-  r.fillStyle = '#e8e6ff'; r.fillRect(36, 14, 11, 58);
-  r.fillStyle = '#1a1426'; r.fillRect(38, 24, 7, 7);
-  r.fillStyle = '#4da3ff'; r.fillRect(39, 25, 5, 5);
-  r.fillStyle = '#9be7ff'; r.fillRect(39, 25, 2, 2);
-  r.fillStyle = '#8a8fb0'; r.fillRect(44, 44, 2, 4);          // handle
-  r.fillStyle = '#3ddc84'; r.fillRect(36, 15, 11, 6);           // green LAB sign
+  r.fillStyle = '#1a1426'; r.fillRect(42, 12, 18, 61);
+  r.fillStyle = '#c9cde0'; r.fillRect(43, 13, 16, 60);
+  r.fillStyle = '#e8e6ff'; r.fillRect(44, 14, 14, 58);
+  r.fillStyle = '#1a1426'; r.fillRect(47, 24, 8, 8);
+  r.fillStyle = '#4da3ff'; r.fillRect(48, 25, 6, 6);
+  r.fillStyle = '#9be7ff'; r.fillRect(48, 25, 2, 2);
+  r.fillStyle = '#8a8fb0'; r.fillRect(55, 44, 2, 4);          // handle
+  r.fillStyle = '#3ddc84'; r.fillRect(45, 15, 12, 6);           // green LAB sign
   r.fillStyle = '#0b3d22';
   // tiny L A B letters
-  r.fillRect(37, 16, 1, 4); r.fillRect(37, 19, 2, 1);
-  r.fillRect(40, 16, 2, 1); r.fillRect(40, 16, 1, 4); r.fillRect(42, 17, 1, 3); r.fillRect(40, 18, 3, 1);
-  r.fillRect(44, 16, 1, 4); r.fillRect(45, 16, 1, 1); r.fillRect(45, 18, 1, 1); r.fillRect(45, 19, 1, 1); r.fillRect(46, 17, 1, 1);
+  r.fillRect(46, 16, 1, 4); r.fillRect(46, 19, 2, 1);
+  r.fillRect(49, 16, 2, 1); r.fillRect(49, 16, 1, 4); r.fillRect(51, 17, 1, 3); r.fillRect(49, 18, 3, 1);
+  r.fillRect(53, 16, 1, 4); r.fillRect(54, 16, 1, 1); r.fillRect(54, 18, 1, 1); r.fillRect(54, 19, 1, 1); r.fillRect(55, 17, 1, 1);
   // Skirting board where the wall meets the floor
   r.fillStyle = '#3b2d7a';
   r.fillRect(0, 72, W, 2);
@@ -388,31 +388,21 @@ const WINDOW = { x: 52, y: 10, w: 52, h: 22 };
 function drawRoomFurniture() {
   const t = performance.now() / 1000;
 
-  // ---- Embassy door: a red light blinks when the telephone is ringing ----
-  const ringing = game && Object.values(game.allies).some((a) => a.message);
-  ctx.fillStyle = ringing && Math.floor(t * 3) % 2 ? '#ff4d5e' : '#5a1a22';
-  ctx.fillRect(9, 29, 3, 2);
-  // ---- Kennel door: a red light when an animal is hungry ----
-  const hungryPet = game && game.animals.some(animalHungry);
-  ctx.fillStyle = hungryPet && Math.floor(t * 3) % 2 ? '#ff4d5e' : '#1f5c3d';
-  ctx.fillRect(76, 33, 3, 2);
-
   // ---- Supply depot: a desk with stacked crates and a clipboard ----
-  drawSprite(CRATE, CRATE_COLORS, 88, 70, 1);
-  drawSprite(CRATE, CRATE_COLORS, 98, 70, 1);
-  drawSprite(CRATE, CRATE_COLORS, 93, 62, 1);
+  drawSprite(CRATE, CRATE_COLORS, 88, 76, 1);
+  drawSprite(CRATE, CRATE_COLORS, 98, 76, 1);
   ctx.fillStyle = '#6d7a9c';
-  ctx.fillRect(87, 78, 22, 4);
+  ctx.fillRect(87, 84, 22, 3);
   ctx.fillStyle = '#4a5470';
-  ctx.fillRect(87, 82, 22, 13);
+  ctx.fillRect(87, 87, 22, 9);
   ctx.fillStyle = '#3a4560';
-  ctx.fillRect(89, 85, 8, 1);
-  ctx.fillRect(99, 85, 8, 1);
+  ctx.fillRect(89, 90, 8, 1);
+  ctx.fillRect(99, 90, 8, 1);
   ctx.fillStyle = '#e8e6ff';
-  ctx.fillRect(102, 73, 6, 5);
+  ctx.fillRect(102, 79, 6, 5);
   ctx.fillStyle = '#8a8fb0';
-  ctx.fillRect(103, 74, 4, 1);
-  ctx.fillRect(103, 76, 3, 1);
+  ctx.fillRect(103, 80, 4, 1);
+  ctx.fillRect(103, 82, 3, 1);
 
   // ---- Arcade: a tall cabinet with a glowing screen ----
   ctx.fillStyle = '#0b0f1a';
