@@ -25,6 +25,8 @@ const RESEARCH = {
                says: 'A giant rocket strong enough to fly all the way to the Moon.' },
   lander:    { name: 'MOON LANDER', cost: 600, seasons: 4, needs: ['capsule'],
                says: 'A little spider-legged ship that lands on the Moon and takes off again.' },
+  station:   { name: 'STATION MODULES', cost: 650, seasons: 4, needs: ['moonrocket'],
+               says: 'Pieces for a space station, built one at a time in the Workshop.' },
 };
 const PART_WORDS = { engine: 'ENGINE', guidance: 'GUIDANCE', tank: 'FUEL TANK' };
 
@@ -61,7 +63,7 @@ function renderLabPanel() {
     html += '<div class="labNow"><span class="sky">No research going on. Pick a project below (1 action + money).</span></div>';
   }
   // four rows: Mk2, Mk3, capsule, then the Moon
-  const rows = [['engine2', 'guidance2', 'tank2'], ['engine3', 'guidance3', 'tank3'], ['capsule'], ['moonrocket', 'lander']];
+  const rows = [['engine2', 'guidance2', 'tank2'], ['engine3', 'guidance3', 'tank3'], ['capsule'], ['moonrocket', 'lander', 'station']];
   html += rows.map((row) => '<div class="labRow">' + row.map((key) => {
     const p = RESEARCH[key];
     const done = r.done[key];
@@ -98,11 +100,15 @@ function startResearch(key) {
   game.ap -= 1;
   game.budget -= p.cost;
   game.research.current = { key, left: p.seasons, total: p.seasons, sped: false };
+  // science points from the space station make research faster (station.js)
+  const sci = Math.min(game.science || 0, p.seasons - 1);
+  if (sci > 0) { game.science -= sci; game.research.current.left -= sci; }
   renderTopBar();
   renderLabPanel();
   showDialog('RESEARCH STARTED',
     `<p>Your scientists start work on the <span class="gold">${p.name}</span>.</p>` +
-    `<p class="sky">It will take ${p.seasons} seasons. End turns to let them work.</p>` +
+    `<p class="sky">It will take ${game.research.current.left} season${game.research.current.left === 1 ? '' : 's'}. End turns to let them work.</p>` +
+    (game.research.current.left < p.seasons ? `<p class="green">Science from your space station saves ${p.seasons - game.research.current.left} season${p.seasons - game.research.current.left === 1 ? '' : 's'}!</p>` : '') +
     '<p>Want it sooner? Play the speed-up puzzle once, or make a successful launch.</p>',
     [{ label: 'OK', onClick: hideDialog }]);
 }
@@ -150,6 +156,7 @@ function finishResearch() {
       ? `RESEARCH DONE: ${p.name}! You can now launch a MOON MISSION from the Hangar!`
       : `RESEARCH DONE: ${p.name}! Now research the ${key === 'lander' ? 'MOON ROCKET' : 'MOON LANDER'} too.`;
   }
+  if (key === 'station') return 'RESEARCH DONE: STATION MODULES! Build the first piece in the Workshop.';
   if (key === 'capsule') return 'RESEARCH DONE: the CREWED CAPSULE is ready! People can fly in space soon.';
   return `RESEARCH DONE: ${p.name}! Build it in the Workshop.`;
 }

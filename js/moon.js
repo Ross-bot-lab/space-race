@@ -14,7 +14,7 @@
 // One set of controls for all three Moon mini games:
 // arrow keys, WASD, or the on-screen arrow buttons (shared with the spacewalk).
 const moonHeld = { up: false, down: false, left: false, right: false };
-const MOON_MODES = ['cruise', 'moonland', 'moonwalk'];
+const MOON_MODES = ['cruise', 'moonland', 'moonwalk', 'dock'];   // (the docking game uses these controls too)
 (function () {
   const KEYS = { ArrowUp: 'up', w: 'up', W: 'up', ' ': 'up', ArrowDown: 'down', s: 'down', S: 'down',
     ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right' };

@@ -16,7 +16,7 @@ const HURT_SEASONS = 2;
 function crewSkill(c) { return skillOf(c, 'flying') || 3; }     // skills.js
 function crewTrained(c) { return (c.trained || 0) >= TRAINED_TO_FLY; }
 function crewHurt(c) { return (c.hurt || 0) > 0; }
-function crewReadyToFly(c) { return crewTrained(c) && !crewHurt(c) && !isHungry(c); }
+function crewReadyToFly(c) { return crewTrained(c) && !crewHurt(c) && !isHungry(c) && !onStation(c); }
 function crewedUnlocked() { return !!(game.research.done.capsule && game.done.animalFlight); }
 
 // ---------- Training ----------

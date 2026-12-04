@@ -28,7 +28,7 @@ function showRoom(key, title, html, buttons) {
 // Re-draw the room's panel (after a pop-up closes, numbers may have changed)
 const ROOM_OPENERS = {
   workshop: () => openWorkshop(), canteen: () => openCanteen(),
-  kennel: () => openKennel(), embassy: () => openEmbassy(),
+  kennel: () => openKennel(), embassy: () => openEmbassy(), station: () => openStation(),
 };
 function refreshRoom() {
   if (mode === 'room' && currentRoom && ROOM_OPENERS[currentRoom]) ROOM_OPENERS[currentRoom]();
@@ -53,6 +53,7 @@ function drawWorker(role, x, y) {
 
 function drawRoomScene() {
   const t = performance.now() / 1000;
+  if (currentRoom === 'station') { drawStation(); return; }      // station.js
   if (currentRoom === 'workshop') {
     roomShell('#3a3024', '#4a3a2a', '#2e2a26', '#7a5230');
     // pegboard with tools and a blueprint

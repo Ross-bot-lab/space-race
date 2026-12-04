@@ -119,11 +119,11 @@ function setMode(newMode) {
   document.getElementById('topbar').hidden = mode === 'pick';
   document.getElementById('baseBar').hidden = !inBase;
   document.getElementById('hotspots').hidden = !inBase;
-  document.getElementById('hud').hidden = !['fuelmix', 'wire', 'chef', 'seam', 'flight', 'supply', 'favour', 'calm', 'landing', 'sim', 'orbit', 'walk', 'cruise', 'moonland', 'moonwalk', 'checkup'].includes(mode);
+  document.getElementById('hud').hidden = !['fuelmix', 'wire', 'chef', 'seam', 'flight', 'supply', 'favour', 'calm', 'landing', 'sim', 'orbit', 'walk', 'cruise', 'moonland', 'moonwalk', 'checkup', 'dock'].includes(mode);
   document.getElementById('simControls').hidden = mode !== 'sim';
   document.getElementById('snapControls').hidden = mode !== 'orbit';
   document.getElementById('beatControls').hidden = mode !== 'checkup';
-  document.getElementById('walkControls').hidden = !['walk', 'cruise', 'moonland', 'moonwalk'].includes(mode);
+  document.getElementById('walkControls').hidden = !['walk', 'cruise', 'moonland', 'moonwalk', 'dock'].includes(mode);
   document.getElementById('calmControls').hidden = mode !== 'calm';
   document.getElementById('landControls').hidden = mode !== 'landing';
   document.getElementById('radioControls').hidden = mode !== 'favour';
@@ -277,6 +277,7 @@ function startTestGame(countryKey) {
   game.research.done.capsule = true; game.done.animalFlight = true;   // test mode: crewed flights unlocked
   crewMember('pilot').trained = 60;                                   // test mode: the pilot is trained
   game.research.done.moonrocket = true; game.research.done.lander = true;   // test mode: Moon missions unlocked
+  game.research.done.station = true;                                        // test mode: space station unlocked
   for (let i = 0; i < 6; i++) game.food.push({ made: 0 });
   setMode('base');
   hideDialog();
@@ -637,7 +638,8 @@ function openWorkshop() {
       onClick: () => (p.chooseWorker ? chooseWelder(key) : buildPart(key)),
     });
   }
-  showRoom('workshop', 'WORKSHOP', html, buttons);
+  html += stationWorkshopHtml();            // station.js: space station pieces
+  showRoom('workshop', 'WORKSHOP', html, buttons.concat(stationWorkshopButtons()));
 }
 
 // ---- Who welds the fuel tank? The engineer, or try your luck with someone else ----
@@ -953,6 +955,7 @@ function openHangar() {
     missing.length ? `Build the ${missing.join(', ').replace(/, ([^,]*)$/, ' and $1')} in the Workshop to launch.` :
     game.ap < 1 ? 'No actions left this season. End the turn first.' :
     'Ready! Launch a satellite or an animal flight (1 action).';
+  document.getElementById('stationBtn').hidden = !stationUnlocked();
   const rows = game.crew.map((c) => {
     const status = crewHurt(c) ? '<span class="red">HURT: RESTING</span>' :
       isHungry(c) ? '<span class="red">HUNGRY: WORKS SLOWER</span>' :
@@ -1025,6 +1028,7 @@ document.getElementById('launchBtn').addEventListener('click', () => {
       .concat(ready.map((a) => ({ label: 'FLY ' + a.name, onClick: () => { hideDialog(); doLaunch(a); } })))
       .concat(crewedUnlocked() ? [{ label: '&#128104;&#8205;&#128640; CREWED FLIGHT', onClick: chooseFlyer }] : [])
       .concat(moonUnlocked() ? [{ label: '&#127765; MOON MISSION', onClick: chooseMoonCrew }] : [])
+      .concat(stationUnlocked() && ensureStation().ready ? [{ label: '&#128752; STATION PIECE', onClick: () => { hideDialog(); stationLaunch(); } }] : [])
       .concat([{ label: 'CANCEL', onClick: hideDialog }]));
 });
 function doLaunch(animal) {
@@ -1256,6 +1260,9 @@ const GOALS = [
   { text: 'Research the CREWED CAPSULE', bar: true, done: () => game.research.done.capsule },
   { text: 'Research the MOON ROCKET and MOON LANDER', bar: true, done: () => game.research.done.moonrocket && game.research.done.lander },
   { text: 'Land a person on the Moon', bar: true, done: () => game.done.moonLanding },
+  { text: 'Research STATION MODULES', bar: true, done: () => game.research.done.station },
+  { text: 'Finish the space station (all 5 pieces)', bar: true, done: () => game.done.stationDone },
+  { text: 'Send someone on a long stay at the station', done: () => game.done.longStay },
   { text: 'Make a good friend at the Embassy (friendship 60+)', done: () => game.done.goodFriend },
   { text: 'Collect 20 materials on supply runs', count: () => game.stats.collected, of: 20 },
   { text: 'Cook 10 meals in the Canteen', count: () => game.stats.meals, of: 10 },
@@ -1470,6 +1477,7 @@ function seasonNewsHtml() {
   const researchNote = seasonForResearch();
   const animalNote = seasonForAnimals();
   const crewNotes = seasonForCrew();
+  const stationNotes = seasonForStation();
   const rivalNotes = seasonForRival();
   renderTopBar();
   return `<p class="sky">${dateText()}</p>` +
@@ -1479,7 +1487,7 @@ function seasonNewsHtml() {
     (hungry.length ? `<p class="red">Hungry and unhappy: ${hungry.join(', ')}. Feed them at the Canteen!</p>` : '') +
     (researchNote ? `<p class="gold">${researchNote}</p>` : '') +
     (animalNote ? `<p class="red">${animalNote}</p>` : '') +
-    crewNotes.map((n) => `<p class="sky">${n}</p>`).join('') +
+    crewNotes.map((n) => `<p class="sky">${n}</p>`).join('') + stationNotes.join('') +
     rivalNotes.join('') +
     allyNotes.map((n) => `<p class="sky">${n}</p>`).join('');
 }
@@ -1519,6 +1527,9 @@ function loop(now) {
   } else if (mode === 'orbit') {
     Orbit.update(dt);
     Orbit.draw();
+  } else if (mode === 'dock') {
+    Dock.update(dt);
+    Dock.draw();
   } else if (mode === 'checkup') {
     Checkup.update(dt);
     Checkup.draw();

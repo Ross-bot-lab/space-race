@@ -380,3 +380,5 @@ button.big { padding: 14px 18px; }
 #beatControls[hidden] { display: none; }
 #beatControls button { width: 100%; padding: 16px 4px; background: var(--red); color: #fff; touch-action: none; user-select: none; }
 .skillList > .gold { font-size: 1.4em; line-height: 1; font-family: sans-serif; }
+#stationBtn { background: #5a3fb0; color: #fff; border-bottom-color: #2e1f66; }
+#stationBtn[hidden] { display: none; }
