@@ -101,11 +101,19 @@
     </div>
 
     <div id="hangarPanel" hidden>
-      <div id="launchBox"><button id="launchBtn">&#128640; LAUNCH</button><span id="launchNote"></span></div>
+      <div id="launchBox"><button id="launchBtn">&#128640; LAUNCH</button><button id="trainBtn">&#127891; ASTRONAUT TRAINING</button><span id="launchNote"></span></div>
       <div id="crewList"></div>
       <button id="leaveHangar">BACK TO BASE</button>
     </div>
 
+    <div id="simControls" hidden>
+      <button>1 FUEL</button><button>2 AIR</button><button>3 POWER</button><button>4 HEAT</button>
+    </div>
+    <div id="snapControls" hidden><button id="snapBtn">&#128247; SNAP</button></div>
+    <div id="walkControls" hidden>
+      <button data-dir="left">&#9664;</button><button data-dir="up">&#9650;</button>
+      <button data-dir="down">&#9660;</button><button data-dir="right">&#9654;</button>
+    </div>
     <div id="calmControls" hidden><button id="patBtn">&#9829; PAT</button></div>
     <div id="landControls" hidden>
       <button id="landLeft">&#9664; LEFT</button>
@@ -152,6 +160,10 @@
   <script src="js/animals.js"></script>
   <script src="js/calmpet.js"></script>
   <script src="js/landing.js"></script>
+  <script src="js/simulator.js"></script>
+  <script src="js/orbit.js"></script>
+  <script src="js/spacewalk.js"></script>
+  <script src="js/crewflight.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

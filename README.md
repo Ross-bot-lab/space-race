@@ -27,6 +27,7 @@ Open `index.html` in any web browser (double-click it).
 - **Embassy**: make friends with the UK, France, India and Japan. Answer their messages kindly, trade materials, do favours (Radio Signal). Best friends send gifts; ignored friends drift away.
 - **Research Lab**: go through the LAB door. Pick a project, pay for it, and it finishes after a few seasons. Play a puzzle once per project to speed it up; every successful launch also takes a season off. The tree: Mk2 engine, guidance and tank, then Mk3, then the crewed capsule. Researched parts are built in the Workshop: they give more fuel, better steering and fewer leaks, last longer, and look cooler on the rocket.
 - **Animal Kennel**: under the left half of the window. Dogs (Soviet side), monkeys (USA) and a mouse. Feed them, and train them in the Spinning Chair (Calm Pet mini game: pat them as the pod passes the green zone). Trained, fed animals can fly: press LAUNCH in the Hangar and pick an animal. After the flight, bring the capsule home in the Safe Home landing mini game (open the chute in the green band, then steer to the target). The animals always come home safe. An animal must fly before a person can.
+- **First person in space**: research the Crewed Capsule and fly an animal first. Train crew in the Flight Simulator (ASTRONAUT TRAINING in the Hangar). Then LAUNCH a CREWED FLIGHT: launch, Earth Photos in orbit, a Spacewalk to fix loose panels, and the parachute landing. If it goes wrong you can abort, or the escape rocket saves them (a little hurt, the doctor looks after them) and you try again. The first success brings newspapers, money, happier crew and friends, and a gold star.
 - **Save**: the SAVE button keeps your game in this browser. CONTINUE SAVED GAME on the first screen carries on.
 - **Goals**: click the Mars poster to see what you've done and your next step.
 - **How to play**: every mini game starts with a short how-to-play box.
@@ -48,6 +49,10 @@ Open `index.html` in any web browser (double-click it).
 - `js/animals.js`: the Animal Kennel and the animal sprites
 - `js/calmpet.js`: the Calm Pet mini game (the Spinning Chair)
 - `js/landing.js`: the Safe Home landing mini game
+- `js/simulator.js`: the Astronaut Training flight simulator
+- `js/orbit.js`: the Earth Photos mini game in orbit
+- `js/spacewalk.js`: the Spacewalk mini game
+- `js/crewflight.js`: training, crewed flights, and getting hurt crew better
 - `js/roomcrew.js`: crew walking and chatting in the main room
 - `js/fuelmix.js`: the Fuel Mix mini game
 - `js/wirebrain.js`: the Wire the Brain mini game

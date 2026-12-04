@@ -346,3 +346,13 @@ button.big { padding: 14px 18px; }
 .petRow { text-align: left; margin-bottom: 8px; line-height: 1.9; }
 .petRow .bar { display: inline-block; height: 8px; background: #1b1240; border: 1px solid var(--edge); vertical-align: middle; margin-right: 8px; }
 .petRow .bar i { display: block; height: 100%; }
+
+/* First person in space: training, photos and spacewalk controls */
+#trainBtn { background: #2a6b9e; color: #fff; border-bottom-color: #163d5a; }
+#simControls, #walkControls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+#simControls[hidden], #walkControls[hidden], #snapControls[hidden] { display: none; }
+#simControls button, #walkControls button { padding: 16px 4px; background: var(--edge); color: #fff; border-bottom-color: var(--edge-dark); touch-action: none; user-select: none; }
+#snapControls { display: flex; }
+#snapBtn { flex: 1; padding: 18px; font-size: 1.2em; background: #ffd166; color: #1a1426; touch-action: none; user-select: none; }
+.newspaper { background: #f5f0e6; color: #1a1426; padding: 8px 10px; border-radius: 3px; margin-bottom: 10px; }
+.newspaper p { margin: 4px 0; font-weight: bold; }

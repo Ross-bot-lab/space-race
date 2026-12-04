@@ -115,7 +115,10 @@ function setMode(newMode) {
   document.getElementById('topbar').hidden = mode === 'pick';
   document.getElementById('baseBar').hidden = !inBase;
   document.getElementById('hotspots').hidden = !inBase;
-  document.getElementById('hud').hidden = !['fuelmix', 'wire', 'chef', 'seam', 'flight', 'supply', 'favour', 'calm', 'landing'].includes(mode);
+  document.getElementById('hud').hidden = !['fuelmix', 'wire', 'chef', 'seam', 'flight', 'supply', 'favour', 'calm', 'landing', 'sim', 'orbit', 'walk'].includes(mode);
+  document.getElementById('simControls').hidden = mode !== 'sim';
+  document.getElementById('snapControls').hidden = mode !== 'orbit';
+  document.getElementById('walkControls').hidden = mode !== 'walk';
   document.getElementById('calmControls').hidden = mode !== 'calm';
   document.getElementById('landControls').hidden = mode !== 'landing';
   document.getElementById('radioControls').hidden = mode !== 'favour';
@@ -231,6 +234,8 @@ function startTestGame(countryKey) {
   game.progress = 15;
   game.research.done = { engine2: true };   // test mode: Mk2 engine already researched
   for (const a of game.animals) { a.full = 100; a.training = 60; }   // test mode: animals ready to fly
+  game.research.done.capsule = true; game.done.animalFlight = true;   // test mode: crewed flights unlocked
+  crewMember('pilot').trained = 60;                                   // test mode: the pilot is trained
   for (let i = 0; i < 6; i++) game.food.push({ made: 0 });
   setMode('base');
   hideDialog();
@@ -859,7 +864,9 @@ function openHangar() {
     game.ap < 1 ? 'No actions left this season. End the turn first.' :
     'Ready! Launch a satellite or an animal flight (1 action).';
   const rows = game.crew.map((c) => {
-    const status = isHungry(c) ? '<span class="red">HUNGRY: WORKS SLOWER</span>' : '<span class="green">READY</span>';
+    const status = crewHurt(c) ? '<span class="red">HURT: RESTING</span>' :
+      isHungry(c) ? '<span class="red">HUNGRY: WORKS SLOWER</span>' :
+      crewTrained(c) ? '<span class="green">READY &#127891;</span>' : '<span class="green">READY</span>';
     const hearts = '♥'.repeat(Math.ceil(c.mood / 20)) + '♡'.repeat(5 - Math.ceil(c.mood / 20));
     return `<div class="crewRow"><span class="gold">${c.name}</span> <span class="sky">${ROLES[c.role].title}</span>` +
       `<span class="bar"><i style="width:${c.full}%;background:${isHungry(c) ? 'var(--red)' : 'var(--green)'}"></i></span>` +
@@ -900,6 +907,8 @@ function showCrewCard(c) {
     `<p class="sky">${ROLES[c.role].title} &middot; ${c.woman ? 'WOMAN' : 'MAN'}</p>` +
     `<p>${ROLES[c.role].job}</p>` +
     `<p>FOOD <span class="gold">${c.full}%</span> &middot; MOOD <span class="gold">${c.mood}%</span> &middot; JOBS DONE <span class="gold">${c.jobs}</span></p>` +
+    `<p>ASTRONAUT TRAINING <span class="gold">${c.trained || 0}%</span>${crewTrained(c) ? ' <span class="green">(can fly!)</span>' : ''}` +
+    (crewHurt(c) ? ` &middot; <span class="red">HURT: resting for ${c.hurt} more season${c.hurt === 1 ? '' : 's'}</span>` : '') + '</p>' +
     `<p>${status}</p>` +
     `<p>Relationship with you, the Director: <span class="${relColor}">${rel}</span>. ${relText}</p>`,
     [{ label: 'CLOSE', onClick: hideDialog }]);
@@ -914,9 +923,13 @@ document.getElementById('launchBtn').addEventListener('click', () => {
     '<p><span class="gold">SATELLITE:</span> put a satellite in orbit.</p>' +
     '<p><span class="gold">ANIMAL FLIGHT:</span> a trained, fed animal flies to space and comes home by parachute. ' +
     'An animal must fly before a person can.</p>' +
-    (ready.length ? '' : '<p class="red">No animals are ready to fly yet. Feed and train them at the Kennel.</p>'),
+    (ready.length ? '' : '<p class="red">No animals are ready to fly yet. Feed and train them at the Kennel.</p>') +
+    '<p><span class="gold">CREWED FLIGHT:</span> send a trained person into space! ' +
+    (crewedUnlocked() ? '<span class="green">Ready to go.</span>' :
+      `<span class="red">Needs ${[game.research.done.capsule ? '' : 'the CREWED CAPSULE (Research Lab)', game.done.animalFlight ? '' : 'a successful animal flight'].filter(Boolean).join(' and ')}.</span>`) + '</p>',
     [{ label: '&#128752; SATELLITE', onClick: () => { hideDialog(); doLaunch(null); } }]
       .concat(ready.map((a) => ({ label: 'FLY ' + a.name, onClick: () => { hideDialog(); doLaunch(a); } })))
+      .concat(crewedUnlocked() ? [{ label: '&#128104;&#8205;&#128640; CREWED FLIGHT', onClick: chooseFlyer }] : [])
       .concat([{ label: 'CANCEL', onClick: hideDialog }]));
 });
 function doLaunch(animal) {
@@ -1135,13 +1148,14 @@ const GOALS = [
   { text: 'Build the FUEL TANK in the Workshop', bar: true, done: () => game.done.build_tank },
   { text: 'Launch your first satellite from the Hangar', bar: true, done: () => game.satellites > 0 },
   { text: 'Bring an animal home safely from space', bar: true, done: () => game.done.animalFlight },
+  { text: 'Send a person into space', bar: true, done: () => game.done.personInSpace },
   { text: 'Finish a research project in the Research Lab', bar: true, done: () => Object.keys(game.research.done).length > 0 },
   { text: 'Research the CREWED CAPSULE (top of the tree)', bar: true, done: () => game.research.done.capsule },
   { text: 'Make a good friend at the Embassy (friendship 60+)', done: () => game.done.goodFriend },
   { text: 'Collect 20 materials on supply runs', count: () => game.stats.collected, of: 20 },
   { text: 'Cook 10 meals in the Canteen', count: () => game.stats.meals, of: 10 },
 ];
-const FUTURE_GOALS = ['Send a person into space (an animal must fly first)', 'Land on the Moon', 'Build a base on Mars and bring the crew home'];
+const FUTURE_GOALS = ['Land on the Moon', 'Build a base on Mars and bring the crew home'];
 
 function openGoals() {
   const isDone = (g) => (g.count ? g.count() >= g.of : !!g.done());
@@ -1338,6 +1352,7 @@ document.getElementById('endTurn').addEventListener('click', () => {
   const allyNotes = seasonForAllies();
   const researchNote = seasonForResearch();
   const animalNote = seasonForAnimals();
+  const crewNotes = seasonForCrew();
   renderTopBar();
   showDialog('SPACE NEWS',
     `<p class="sky">${dateText()}</p>` +
@@ -1347,6 +1362,7 @@ document.getElementById('endTurn').addEventListener('click', () => {
     (hungry.length ? `<p class="red">Hungry and unhappy: ${hungry.join(', ')}. Feed them at the Canteen!</p>` : '') +
     (researchNote ? `<p class="gold">${researchNote}</p>` : '') +
     (animalNote ? `<p class="red">${animalNote}</p>` : '') +
+    crewNotes.map((n) => `<p class="sky">${n}</p>`).join('') +
     allyNotes.map((n) => `<p class="sky">${n}</p>`).join(''),
     [{ label: 'CONTINUE', onClick: hideDialog }]);
 });
@@ -1380,6 +1396,15 @@ function loop(now) {
     QuickChef.draw();
   } else if (mode === 'hangar') {
     drawHangar();
+  } else if (mode === 'sim') {
+    Simulator.update(dt);
+    Simulator.draw();
+  } else if (mode === 'orbit') {
+    Orbit.update(dt);
+    Orbit.draw();
+  } else if (mode === 'walk') {
+    Spacewalk.update(dt);
+    Spacewalk.draw();
   } else if (mode === 'calm') {
     CalmPet.update(dt);
     CalmPet.draw();
