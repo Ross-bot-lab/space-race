@@ -81,9 +81,13 @@ function renderLabPanel() {
   }).join('') + '</div>').join('');
   if (r.current) html += '<p class="sky">Tip: each successful launch takes 1 season off your research!</p>';
   else if (game.ap < 1) html += '<p class="red">No actions left this season. End the turn first.</p>';
+  html += medicalBayHtml();                 // skills.js: the doctor's Medical Bay
   box.innerHTML = html;
   box.querySelectorAll('[data-research]').forEach((b) => b.addEventListener('click', () => {
     if (dialog.hidden) startResearch(b.dataset.research);
+  }));
+  box.querySelectorAll('[data-checkup]').forEach((b) => b.addEventListener('click', () => {
+    if (dialog.hidden) startCheckup(crewMember(b.dataset.checkup));
   }));
   const speed = document.getElementById('speedUp');
   if (speed) speed.addEventListener('click', () => { if (dialog.hidden) speedUpResearch(); });

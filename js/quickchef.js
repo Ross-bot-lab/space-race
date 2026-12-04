@@ -61,7 +61,7 @@ const QuickChef = (function () {
   function start(opts) {
     options = opts;
     running = false;
-    timeLimit = opts.hungry ? TIME_HUNGRY : TIME_NORMAL;
+    timeLimit = (opts.hungry ? TIME_HUNGRY : TIME_NORMAL) + ((opts.skill || 3) - 3) * 3;   // better chefs: more time
     time = 0;
     meals = 0;
     showDialog(opts.title || 'QUICK CHEF',

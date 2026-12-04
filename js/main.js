@@ -119,9 +119,10 @@ function setMode(newMode) {
   document.getElementById('topbar').hidden = mode === 'pick';
   document.getElementById('baseBar').hidden = !inBase;
   document.getElementById('hotspots').hidden = !inBase;
-  document.getElementById('hud').hidden = !['fuelmix', 'wire', 'chef', 'seam', 'flight', 'supply', 'favour', 'calm', 'landing', 'sim', 'orbit', 'walk', 'cruise', 'moonland', 'moonwalk'].includes(mode);
+  document.getElementById('hud').hidden = !['fuelmix', 'wire', 'chef', 'seam', 'flight', 'supply', 'favour', 'calm', 'landing', 'sim', 'orbit', 'walk', 'cruise', 'moonland', 'moonwalk', 'checkup'].includes(mode);
   document.getElementById('simControls').hidden = mode !== 'sim';
   document.getElementById('snapControls').hidden = mode !== 'orbit';
+  document.getElementById('beatControls').hidden = mode !== 'checkup';
   document.getElementById('walkControls').hidden = !['walk', 'cruise', 'moonland', 'moonwalk'].includes(mode);
   document.getElementById('calmControls').hidden = mode !== 'calm';
   document.getElementById('landControls').hidden = mode !== 'landing';
@@ -644,11 +645,11 @@ const starText = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
 function chooseWelder(key) {
   const eng = crewMember('engineer');
   showDialog('WHO WELDS THE TANK?',
-    `<p>Your engineer <span class="gold">${eng.name}</span> is a steady welder: <span class="gold">${starText(3)}</span></p>` +
+    `<p>Your engineer <span class="gold">${eng.name}</span> builds at <span class="gold">${starText(skillOf(eng, 'building'))}</span></p>` +
     '<p class="sky">Or try your luck! Pick someone else and see how good they turn out to be. ' +
     'They might be worse than the engineer... or even better.</p>',
     [
-      { label: 'ENGINEER', onClick: () => buildPart(key, eng, 3) },
+      { label: 'ENGINEER', onClick: () => buildPart(key, eng) },
       { label: 'TRY YOUR LUCK', onClick: () => pickLucky(key) },
       { label: 'BACK', onClick: openWorkshop },
     ]);
@@ -662,11 +663,16 @@ function pickLucky(key) {
 // 3 stars is as good as the normal person for the job.
 function tryYourLuck(jobWord, people, onBack, onStart, startLabel) {
   showDialog('TRY YOUR LUCK',
-    `<p>Who should have a go at ${jobWord}?</p>`,
-    people.map((c) => ({ label: c.name.replace('DR ', '').split(' ')[0], onClick: () => spinLuck(c, onStart, startLabel) }))
+    `<p>Who should have a go at ${jobWord}?</p>` +
+    '<p class="sky">People who have tried before show their stars. New people spin to find out!</p>',
+    people.map((c) => {
+      const lv = skillOf(c, JOB_SKILL[jobWord]);
+      return { label: c.name.replace('DR ', '').split(' ')[0] + (lv ? ' ' + starText(lv) : ' ?'),
+        onClick: () => (lv ? onStart(c, lv) : spinLuck(c, onStart, startLabel, JOB_SKILL[jobWord])) };
+    })
       .concat([{ label: 'BACK', onClick: onBack }]));
 }
-function spinLuck(c, onStart, startLabel) {
+function spinLuck(c, onStart, startLabel, skill) {
   // most people land in the middle, a few are amazing
   const roll = Math.random();
   const result = roll < 0.15 ? 1 : roll < 0.4 ? 2 : roll < 0.65 ? 3 : roll < 0.85 ? 4 : 5;
@@ -677,6 +683,7 @@ function spinLuck(c, onStart, startLabel) {
     const el = document.getElementById('luckStars');
     if (spins < 14) { if (el) el.textContent = starText(1 + (spins % 5)); return; }
     clearInterval(timer);
+    if (skill) ensureSkills(c).skills[skill] = result;   // remember how good they are (skills.js)
     const verdict = result >= 4 ? '<p class="green">A natural! Better than usual!</p>' :
       result === 3 ? '<p>Just as good as usual.</p>' : '<p class="red">Not great... this will be harder.</p>';
     showDialog('TRY YOUR LUCK',
@@ -687,7 +694,7 @@ function spinLuck(c, onStart, startLabel) {
 
 // worker: the crew member who does the job (the engineer unless you chose someone)
 // skill: 1 to 5 stars (only used by mini games that care about it)
-function buildPart(key, worker = crewMember('engineer'), skill = 3) {
+function buildPart(key, worker = crewMember('engineer'), skill = skillOf(worker, 'building') || 3) {
   const p = PARTS[key];
   const mk = techMk(key);
   const name = partName(key, mk);
@@ -701,9 +708,10 @@ function buildPart(key, worker = crewMember('engineer'), skill = 3) {
   p.game.start({
     title: 'BUILD ' + name,
     hungry,
-    skill: p.chooseWorker ? skill : undefined,
+    skill,
     onFinish: (quality) => {
       work(worker.role, 25);               // building is hard work!
+      const levelUp = practise(worker, 'building', quality);
       const launches = 1 + Math.floor(quality / 20) + (mk - 1) * 2;   // better Mks last longer
       const bonus = quality * 2;                     // up to 200k extra funding
       game.parts[key] = { quality, launches, mk };
@@ -721,7 +729,7 @@ function buildPart(key, worker = crewMember('engineer'), skill = 3) {
         `<p>It should last about ${launches} launch${launches === 1 ? '' : 'es'}.</p>` +
         (key === 'tank' ? `<p>${quality >= 80 ? 'Strong seams: it should hardly leak on launch day.' : quality >= 50 ? 'A few weak seams: it might leak a little on launch day.' : 'Weak seams: expect leaks on launch day!'}</p>` : '') +
         `<p class="green">Impressed leaders give you ${game.me.money(bonus)} extra funding.</p>` +
-        `<p class="sky">${engineer.name} is getting hungry after all that work.</p>`,
+        `<p class="sky">${engineer.name} is getting hungry after all that work.</p>` + levelUp,
         [{ label: 'CHOOSE REWARD', onClick: chooseReward }]);
     },
   });
@@ -735,7 +743,7 @@ function openDepot() {
     '<p>Your two astronauts usually drive. Or try your luck with someone else!</p>' +
     '<p>Cost: ' + costLine(game.ap, 1, '1 ACTION') + '</p>',
     [
-      { label: 'ASTRONAUTS DRIVE', disabled: game.ap < 1, onClick: () => startSupplyRun(null, 3) },
+      { label: 'ASTRONAUTS DRIVE', disabled: game.ap < 1, onClick: () => startSupplyRun(null) },
       { label: 'TRY YOUR LUCK', disabled: game.ap < 1,
         onClick: () => tryYourLuck('driving', game.crew.filter((c) => !c.role.startsWith('astronaut')), openDepot,
           (c, skill) => startSupplyRun(c, skill), 'START DRIVING') },
@@ -747,6 +755,7 @@ function openDepot() {
 function startSupplyRun(driver, skill) {
   game.ap -= 1;
   const drivers = driver ? [driver] : [crewMember('astronaut1'), crewMember('astronaut2')];
+  if (!skill) skill = Math.max(...drivers.map((c) => skillOf(c, 'driving')), 1);   // the better driver takes the wheel
   const slow = drivers.some(struggling);               // hungry or unhappy drivers drive slower
   const weights = {};
   for (const m of Object.keys(MATERIAL_NAMES)) weights[m] = game.me.collect[m][1] + 1;
@@ -756,6 +765,7 @@ function startSupplyRun(driver, skill) {
     speed: (0.7 + skill * 0.1) * (slow ? 0.75 : 1),
     onFinish: (got) => {
       for (const c of drivers) work(c.role, 15);
+      const levelUps = drivers.map((c) => practise(c, 'driving', (got.metal + got.fuel + got.electronics) * 8)).join('');
       for (const m of Object.keys(MATERIAL_NAMES)) game.materials[m] += got[m];
       game.stats.collected += got.metal + got.fuel + got.electronics;
       logEvent(`Collected ${got.metal + got.fuel + got.electronics} materials on a supply run.`);
@@ -764,7 +774,7 @@ function startSupplyRun(driver, skill) {
       showDialog('MATERIALS COLLECTED',
         '<p>' + Object.keys(got).map((m) => `<span class="gold">+${got[m]}</span> ${MATERIAL_NAMES[m]}`).join('<br>') + '</p>' +
         (total === 0 ? '<p class="red">Nothing delivered! Remember to drive back to the depot to unload.</p>' : '') +
-        (slow ? '<p class="red">Hungry drivers drove slower. Feed them at the Canteen!</p>' : ''),
+        (slow ? '<p class="red">Hungry drivers drove slower. Feed them at the Canteen!</p>' : '') + levelUps,
         [{ label: 'OK', onClick: hideDialog }]);
     },
   });
@@ -898,14 +908,16 @@ function cookMeals() {
   QuickChef.start({
     title: 'QUICK CHEF',
     hungry,
+    skill: skillOf(chef, 'cooking') || 3,
     onFinish: (meals) => {
       work('chef', 20);
+      const levelUp = practise(chef, 'cooking', meals * 15);
       for (let i = 0; i < meals; i++) game.food.push({ made: game.turn });
       game.stats.meals += meals;
       setMode('room');
       showDialog('MEALS COOKED',
         `<p>${chef.name} cooked <span class="gold">${meals}</span> meal${meals === 1 ? '' : 's'}.</p>` +
-        '<p class="sky">Feed your crew at the Canteen before the food goes off.</p>',
+        '<p class="sky">Feed your crew at the Canteen before the food goes off.</p>' + levelUp,
         [{ label: 'FEED CREW NOW', disabled: game.food.length === 0, onClick: feedCrew },
          { label: 'BACK TO BASE', onClick: hideDialog }]);
     },
@@ -989,7 +1001,7 @@ function showCrewCard(c) {
     `<p>FOOD <span class="gold">${c.full}%</span> &middot; MOOD <span class="gold">${c.mood}%</span> &middot; JOBS DONE <span class="gold">${c.jobs}</span></p>` +
     `<p>ASTRONAUT TRAINING <span class="gold">${c.trained || 0}%</span>${crewTrained(c) ? ' <span class="green">(can fly!)</span>' : ''}` +
     (crewHurt(c) ? ` &middot; <span class="red">HURT: resting for ${c.hurt} more season${c.hurt === 1 ? '' : 's'}</span>` : '') + '</p>' +
-    `<p>${status}</p>` +
+    `<p>${status}</p>` + skillsHtml(c) +
     `<p>Relationship with you, the Director: <span class="${relColor}">${rel}</span>. ${relText}</p>`,
     [{ label: 'CLOSE', onClick: hideDialog }]);
 }
@@ -1507,6 +1519,9 @@ function loop(now) {
   } else if (mode === 'orbit') {
     Orbit.update(dt);
     Orbit.draw();
+  } else if (mode === 'checkup') {
+    Checkup.update(dt);
+    Checkup.draw();
   } else if (mode === 'cruise') {
     MoonCruise.update(dt);
     MoonCruise.draw();

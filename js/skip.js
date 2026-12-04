@@ -21,6 +21,7 @@ const SKIPS = [
   { mod: MoonCruise,  mode: 'cruise',   result: [90, true] },
   { mod: MoonLand,    mode: 'moonland', result: [90, true] },
   { mod: MoonWalk,    mode: 'moonwalk', result: [90, 6] },
+  { mod: Checkup,     mode: 'checkup',  result: [90] },
 ];
 
 let skipTarget = null;     // the mini game that started most recently, and its options

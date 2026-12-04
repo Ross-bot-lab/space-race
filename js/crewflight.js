@@ -13,7 +13,7 @@ const FLYER_STARS = { pilot: 4, astronaut1: 3, astronaut2: 3 };
 const TRAINED_TO_FLY = 50;
 const HURT_SEASONS = 2;
 
-function crewSkill(c) { return c.skill || FLYER_STARS[c.role] || 3; }
+function crewSkill(c) { return skillOf(c, 'flying') || 3; }     // skills.js
 function crewTrained(c) { return (c.trained || 0) >= TRAINED_TO_FLY; }
 function crewHurt(c) { return (c.hurt || 0) > 0; }
 function crewReadyToFly(c) { return crewTrained(c) && !crewHurt(c) && !isHungry(c); }
@@ -32,11 +32,11 @@ function openTraining() {
         c.trained ? `<span class="sky">${c.trained}%</span>` : '<span style="opacity:0.7">not trained</span>') + '</p>').join('');
   showDialog('ASTRONAUT TRAINING',
     '<p class="sky">Train someone in the Flight Simulator (1 action). Score 50% or more and they can fly in the Crewed Capsule.</p>' +
-    `<p>The pilot is ${starText(4)}, the astronauts are ${starText(3)}. Anyone else: try your luck!</p>` + rows,
+    '<p>Flying stars grow with practice. Anyone else: try your luck!</p>' + rows,
     flyers.map((c) => ({
-      label: c.name.replace('DR ', '').split(' ')[0],
+      label: `${c.name.replace('DR ', '').split(' ')[0]} ${starText(crewSkill(c))}`,
       disabled: game.ap < 1 || crewHurt(c),
-      onClick: () => startTraining(c, FLYER_STARS[c.role]),
+      onClick: () => startTraining(c, crewSkill(c)),
     })).concat([
       { label: 'TRY YOUR LUCK', disabled: game.ap < 1,
         onClick: () => tryYourLuck('flying', others.filter((c) => !crewHurt(c)), openTraining, (c, skill) => startTraining(c, skill), 'START TRAINING') },
@@ -52,7 +52,7 @@ function startTraining(c, skill) {
     onFinish: (score) => {
       const before = c.trained || 0;
       c.trained = Math.max(before, score);
-      if (!FLYER_STARS[c.role]) c.skill = skill;      // remember how good they turned out to be
+      const levelUp = practise(c, 'flying', score);
       c.full = Math.max(0, c.full - 15);
       c.jobs += 1;
       openHangar();
@@ -60,7 +60,7 @@ function startTraining(c, skill) {
         `<p>${c.name} scored <span class="gold">${score}%</span> in the simulator.</p>` +
         (c.trained > before ? `<p class="green">Training is now ${c.trained}%!</p>` : `<p>Training stays at ${c.trained}%.</p>`) +
         (crewTrained(c) ? `<p class="green">${c.name} is ready to fly in the Crewed Capsule!</p>` :
-          `<p class="sky">${TRAINED_TO_FLY}% is needed to fly. Try again next time!</p>`) +
+          `<p class="sky">${TRAINED_TO_FLY}% is needed to fly. Try again next time!</p>`) + levelUp +
         (crewedUnlocked() ? '' : '<p style="opacity:0.8">You still need the CREWED CAPSULE (Research Lab) and a successful animal flight.</p>'),
         [{ label: 'OK', onClick: hideDialog }]);
     },
@@ -157,7 +157,7 @@ function crewLanded(c, photos, walk, land) {
   const lost = wearParts(1);
   const hadResearch = !!game.research.current;
   const researchNote = cutResearch(1);
-  let firstNote = claimFirst('person');
+  let firstNote = practise(c, 'flying', score) + claimFirst('person');
   if (walk >= 50) { game.done.spacewalk = true; firstNote += claimFirst('spacewalk'); }
   renderTopBar();
   const headlines = first ? [

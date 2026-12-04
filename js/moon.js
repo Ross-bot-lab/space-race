@@ -463,7 +463,7 @@ function moonLanded(c, cruise, land, walk, splash, rocks) {
   const saved = 1 + Math.floor(rocks / 2);
   const researchNote = cutResearch(saved);
   logEvent(`${c.name} walked on the Moon and brought home ${rocks} Moon rock${rocks === 1 ? '' : 's'}!`);
-  const firstNote = claimFirst('moon');
+  const firstNote = practise(c, 'flying', score) + claimFirst('moon');
   renderTopBar();
   const name = c.name.replace('DR ', '');
   const headlines = first ? [`"${name} WALKS ON THE MOON!"`, `"${game.me.name} FLAG ON THE MOON!"`, '"THE WHOLE WORLD WATCHES!"']

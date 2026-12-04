@@ -370,3 +370,13 @@ button.big { padding: 14px 18px; }
 /* TEST MODE: the skip button in the bottom-right corner during mini games */
 #skipBtn { position: absolute; right: 10px; bottom: 10px; z-index: 50; padding: 6px 10px; font-size: 10px; background: var(--red); color: #fff; }
 #skipBtn[hidden] { display: none; }
+
+/* Crew skills on the crew card */
+.skillList { display: grid; grid-template-columns: auto auto 1fr; gap: 2px 10px; text-align: left; margin: 6px 0; font-size: 0.85em; }
+/* The Medical Bay in the lab */
+.medBay { margin-top: 10px; }
+.medRow { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+/* Heartbeat check-up button */
+#beatControls[hidden] { display: none; }
+#beatControls button { width: 100%; padding: 16px 4px; background: var(--red); color: #fff; touch-action: none; user-select: none; }
+.skillList > .gold { font-size: 1.4em; line-height: 1; font-family: sans-serif; }

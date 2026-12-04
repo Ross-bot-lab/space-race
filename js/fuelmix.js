@@ -73,7 +73,7 @@ const FuelMix = (function () {
   let speed = 1;          // 1 = normal; bigger = the green zone moves faster
   function begin() {
     hideDialog();
-    speed = options.hungry ? 1.35 : 1;
+    speed = (options.hungry ? 1.35 : 1) * (1.15 - (options.skill || 3) * 0.05);   // better builders: a slower zone
     document.getElementById('hudTitle').textContent = 'ENGINE TEST: FUEL MIX';
     running = true;
     time = 0;

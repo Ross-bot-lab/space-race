@@ -125,7 +125,7 @@ const WireBrain = (function () {
   // ---------- Start / finish ----------
   function start(opts) {
     options = opts;
-    TIME_LIMIT = opts.hungry ? TIME_HUNGRY : TIME_NORMAL;
+    TIME_LIMIT = (opts.hungry ? TIME_HUNGRY : TIME_NORMAL) + ((opts.skill || 3) - 3) * 10;   // better builders: more time
     running = false;
     time = 0;
     solvedAt = null;
