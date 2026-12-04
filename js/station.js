@@ -430,6 +430,14 @@ const Dock = (function () {
       ctx.fillStyle = '#1a1426'; ctx.fillRect(PORT.x + 1, PORT.y - 13, 30, 26);
       ctx.fillStyle = '#c9cde0'; ctx.fillRect(PORT.x + 2, PORT.y - 12, 28, 24);
       ctx.fillStyle = '#2a3f9e'; ctx.fillRect(PORT.x + 8, PORT.y - 30, 16, 16); ctx.fillRect(PORT.x + 8, PORT.y + 14, 16, 16);
+      // station details: panel lines, round windows, gold foil and solar cells
+      ctx.fillStyle = '#9aa0b8'; for (let i = 6; i < 28; i += 7) ctx.fillRect(PORT.x + 2 + i, PORT.y - 12, 1, 24);
+      ctx.fillStyle = '#e8e6ff'; ctx.fillRect(PORT.x + 2, PORT.y - 12, 28, 1);
+      ctx.fillStyle = '#4da3ff'; for (const wy of [-6, 3]) ctx.fillRect(PORT.x + 12, PORT.y + wy, 3, 3);
+      ctx.fillStyle = '#ffd166'; ctx.fillRect(PORT.x + 22, PORT.y - 10, 6, 20);
+      ctx.fillStyle = '#4da3ff';
+      for (let i = 0; i < 16; i += 4) { ctx.fillRect(PORT.x + 8 + i, PORT.y - 30, 1, 16); ctx.fillRect(PORT.x + 8 + i, PORT.y + 14, 1, 16); }
+      if (Math.floor(performance.now() / 400) % 2) { ctx.fillStyle = '#ff6b6b'; ctx.fillRect(PORT.x + 29, PORT.y - 13, 2, 2); }
     }
     ctx.fillStyle = '#ffd166'; ctx.fillRect(PORT.x - 1, PORT.y - 4, 3, 9);
     // the guide line from the port
@@ -441,6 +449,10 @@ const Dock = (function () {
     ctx.fillStyle = '#e8e6ff'; ctx.fillRect(px - 8, py - 5, 17, 10);
     ctx.fillStyle = game.me.color; ctx.fillRect(px - 5, py - 3, 4, 2);
     ctx.fillStyle = '#ffd166'; ctx.fillRect(px + 9, py - 2, 2, 4);
+    ctx.fillStyle = '#b8bcd0'; ctx.fillRect(px - 8, py + 3, 17, 2);                 // shadow underneath
+    ctx.fillStyle = '#9aa0b8'; ctx.fillRect(px + 1, py - 5, 1, 10); ctx.fillRect(px + 5, py - 5, 1, 10);   // panel lines
+    ctx.fillStyle = '#4da3ff'; ctx.fillRect(px + 2, py - 3, 2, 2);                  // window
+    ctx.fillStyle = '#2a3f9e'; ctx.fillRect(px - 4, py - 11, 6, 5); ctx.fillRect(px - 4, py + 6, 6, 5);   // small solar panels
     // the crosshair on the piece's nose
     const lined = Math.abs(y - PORT.y) <= LINE_UP;
     ctx.fillStyle = lined ? '#3ddc84' : '#ff6b6b';

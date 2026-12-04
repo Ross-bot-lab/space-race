@@ -167,7 +167,8 @@ body {
 }
 #hudTitle { color: var(--sky); }
 #timer   { position: absolute; top: 14px; right: 18px; color: var(--gold); }
-#quality { position: absolute; bottom: 14px; left: 18px; color: var(--green); }
+#quality { position: absolute; bottom: 14px; left: 48px;   /* leaves room for the mute button */
+   color: var(--green); }
 
 /* ---------- Pop-up box ---------- */
 #dialog {
@@ -389,7 +390,7 @@ button.big { padding: 14px 18px; }
 #greenControls button { padding: 16px 4px; background: #1f8a50; color: #fff; touch-action: none; user-select: none; }
 
 /* ---------- Finishing touches (polish.js) ---------- */
-#muteBtn { position: fixed; top: 8px; right: 8px; z-index: 100; padding: 6px 8px; font-size: 14px; background: var(--edge); color: #fff; }
+#muteBtn { position: absolute; bottom: 8px; left: 8px; z-index: 100; padding: 4px 6px; font-size: 12px; opacity: 0.85; background: var(--edge); color: #fff; }
 .diffRow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; margin-top: 10px; }
 .diffRow small { width: 100%; opacity: 0.75; }
 .diffBtn { padding: 6px 10px; font-size: 0.8em; background: #2a2450; color: #fff; }

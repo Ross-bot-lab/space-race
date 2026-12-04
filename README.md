@@ -54,10 +54,12 @@ Open `index.html` in any web browser (double-click it).
 
 ## Finishing touches
 
-- **Sound**: 8-bit sound effects for buttons, money, levelling up, World Firsts and launches, plus calm space music in the main rooms. The speaker button in the top-right corner mutes everything.
+- **Sound**: 8-bit sound effects for buttons, money, levelling up, World Firsts and launches, plus calm space music in the main rooms. The speaker button in the bottom-left corner of the game screen mutes everything.
 - **Difficulty**: pick EASY, NORMAL or HARD when you start a game, and change it before any mini game. The hardest mini games (Moon Landing, Mars Landing, Docking) can't be played on EASY.
 - **Arcade**: replay every mini game. Your best score for each one is saved, with a NEW HIGH SCORE! message when you beat it.
 - **Looks**: a pixel-art title screen, trophies on the hallway wall for each big first, and a rocket in the Hangar that grows as you research (capsule, side boosters, docking ring, solar panels, a glowing nuclear engine).
+- **Sprites**: more detailed crew (shading, collars, zips, belts, rosy cheeks), animals, and mini-game sprites (asteroids, ships, landers, rover, station, truck, trees).
+- **Rooms and secrets**: brighter rooms with new objects (posters, bunting, clocks, a globe, a microscope...) and 7 hidden secrets to click on. Each gives a small reward the first time.
 - **Help**: a HOW TO PLAY guide on the start screen and a HINT button that tells you the next big step.
 
 ## Files
@@ -91,4 +93,5 @@ Open `index.html` in any web browser (double-click it).
 - `js/wirebrain.js`: the Wire the Brain mini game
 - `js/quickchef.js`: the Quick Chef mini game
 - `js/main.js`: the main game (countries, space centre, crew, food, turns)
+- `js/decor.js`: extra room decorations and the hidden secrets
 - `js/polish.js`: finishing touches (sounds, music, mute, difficulty, arcade high scores, title screen, How to Play guide, hints, the growing rocket)

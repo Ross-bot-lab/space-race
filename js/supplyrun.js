@@ -202,9 +202,13 @@ const SupplyRun = (function () {
 
     // Trees
     for (const tr of trees) {
-      ctx.fillStyle = '#1a1426'; ctx.fillRect(tr.x - 1, tr.y - 1, 10, 10);
+      ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(tr.x + 1, tr.y + 7, 9, 3);            // shadow
+      ctx.fillStyle = '#1a1426'; ctx.fillRect(tr.x, tr.y - 1, 8, 10); ctx.fillRect(tr.x - 1, tr.y, 10, 8);   // round outline
       ctx.fillStyle = '#2a5a2a'; ctx.fillRect(tr.x, tr.y, 8, 8);
-      ctx.fillStyle = '#3a7a3a'; ctx.fillRect(tr.x + 1, tr.y + 1, 4, 3);
+      ctx.fillStyle = '#3a7a3a'; ctx.fillRect(tr.x + 1, tr.y, 5, 5);
+      ctx.fillStyle = '#5aa05a'; ctx.fillRect(tr.x + 2, tr.y + 1, 2, 2);                        // leafy highlight
+      ctx.fillStyle = '#1f4a1f'; ctx.fillRect(tr.x + 5, tr.y + 5, 2, 2);
+      if ((tr.x + tr.y) % 3 === 0) { ctx.fillStyle = '#d7263d'; ctx.fillRect(tr.x + 5, tr.y + 2, 1, 1); ctx.fillRect(tr.x + 2, tr.y + 5, 1, 1); }   // apples!
     }
 
     // Crates (golden ones sparkle)
@@ -213,6 +217,8 @@ const SupplyRun = (function () {
       ctx.fillStyle = '#1a1426'; ctx.fillRect(c.x - 1, c.y - 1, 8, 8);
       ctx.fillStyle = k.color; ctx.fillRect(c.x, c.y, 6, 6);
       ctx.fillStyle = k.dark; ctx.fillRect(c.x, c.y + 2, 6, 1); ctx.fillRect(c.x + 2, c.y, 1, 6);
+      ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(c.x, c.y, 2, 1);           // shine on the corner
+      ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(c.x, c.y + 5, 6, 1); ctx.fillRect(c.x + 5, c.y, 1, 6);
       if (c.kind === 'gold' && Math.floor(t * 4) % 2) { ctx.fillStyle = '#ffffff'; ctx.fillRect(c.x + 4, c.y + 1, 1, 1); }
     }
 
@@ -226,6 +232,15 @@ const SupplyRun = (function () {
     else if (truck.dir === 'left') ctx.fillRect(tx, ty, 3, 8);
     else if (truck.dir === 'up') ctx.fillRect(tx, ty, 8, 3);
     else ctx.fillRect(tx, ty + 5, 8, 3);
+    // windscreen and wheels
+    ctx.fillStyle = '#9be7ff';
+    if (truck.dir === 'right') ctx.fillRect(tx + 7, ty + 1, 1, 6);
+    else if (truck.dir === 'left') ctx.fillRect(tx, ty + 1, 1, 6);
+    else if (truck.dir === 'up') ctx.fillRect(tx + 1, ty, 6, 1);
+    else ctx.fillRect(tx + 1, ty + 7, 6, 1);
+    ctx.fillStyle = '#1a1426';
+    if (truck.dir === 'left' || truck.dir === 'right') { ctx.fillRect(tx + 1, ty - 2, 2, 1); ctx.fillRect(tx + 5, ty - 2, 2, 1); ctx.fillRect(tx + 1, ty + 9, 2, 1); ctx.fillRect(tx + 5, ty + 9, 2, 1); }
+    else { ctx.fillRect(tx - 2, ty + 1, 1, 2); ctx.fillRect(tx - 2, ty + 5, 1, 2); ctx.fillRect(tx + 9, ty + 1, 1, 2); ctx.fillRect(tx + 9, ty + 5, 1, 2); }
     // what's in the back
     cargo.forEach((kind, i) => { ctx.fillStyle = KINDS[kind].color; ctx.fillRect(tx + 1 + (i % 3) * 2, ty + 3 + Math.floor(i / 3) * 2, 1, 1); });
 

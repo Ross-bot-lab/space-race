@@ -5,46 +5,49 @@
 // then pick ANIMAL FLIGHT in the Hangar. In this game they always come home safe.
 
 const ANIMAL_SPRITES = {
-  dog: {
+  dog: {          // a white space dog with brown patches, a red collar and a wagging tail
     rows: [
       '........OO..',
-      '.......OBWO.',
+      '.......OBbO.',
       '.......OWWWO',
-      '.O....OWKWWN',
-      'OWO..OWWWWO.',
-      '.OWOOWWWWO..',
-      '..OWWBBWWO..',
-      '..OWOOOOWO..',
+      '.O....OWKWwN',
+      'OwO..ORRWwO.',
+      '.OWOOBBWWWO.',
+      '..OWBBWWWsO.',
+      '..OWsOOOWsO.',
       '..OO....OO..',
     ],
-    colors: { O: '#1a1426', W: '#f5f0e6', B: '#a0682f', K: '#1a1426', N: '#3a2418' },
+    colors: { O: '#1a1426', W: '#f5f0e6', w: '#d8d0c0', s: '#b8ac98', B: '#a0682f', b: '#c8884a',
+              K: '#1a1426', N: '#3a2418', R: '#d7263d' },
   },
-  monkey: {
+  monkey: {       // a brown monkey with a tan face, rosy cheeks and a curly tail
     rows: [
       '...OOOO...',
-      '..OBBBBO..',
+      '..OBbbBO..',
       'OOBTTTTBOO',
-      'OTBKTTKBTO',
-      'OOBTTTTBOO',
-      '..OTOOTO..',
-      '.OBBBBBBO.',
-      'OBOBBBBOBO',
-      'O.OBBBBO.O',
+      'OpBKTTKBpO',
+      'OOBrTTrBOO',
+      '..OTmmTO..',
+      '.OBBTTBBO.',
+      'OBOBTTBOBO',
+      'O.OBssBO.O',
       '..OBOOBOB.',
       '..OO..OOB.',
     ],
-    colors: { O: '#1a1426', B: '#8a5a3a', T: '#e8c39a', K: '#1a1426' },
+    colors: { O: '#1a1426', B: '#8a5a3a', b: '#a8784e', s: '#6a4428', T: '#e8c39a', K: '#1a1426',
+              p: '#ff9fb2', r: '#e8a08a', m: '#7a3a3a' },
   },
-  mouse: {
+  mouse: {        // a grey mouse with pink ears, a shiny eye and a long tail
     rows: [
       '.OO.......',
-      'OPPO......',
-      'OGGGOOOO..',
-      'KGGGGGGGO.',
-      'NGGGGGGGGO',
-      '.OOGOOGOOP',
+      'OPpO......',
+      'OGhGOOOO..',
+      'KGGhhGGGO.',
+      'NGGGGGGsGO',
+      '.OOsOOsOOP',
     ],
-    colors: { O: '#1a1426', G: '#b8bcc8', P: '#ff9fb2', K: '#1a1426', N: '#ff6b8a' },
+    colors: { O: '#1a1426', G: '#b8bcc8', h: '#dfe2ea', s: '#8a8fa0', P: '#ff9fb2', p: '#ffd0da',
+              K: '#1a1426', N: '#ff6b8a' },
   },
 };
 function drawAnimal(c, kind, x, y, size = 1) {

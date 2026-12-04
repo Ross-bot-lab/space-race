@@ -40,16 +40,50 @@ function drawMoonStars(shift) {
   }
 }
 
-// The Moon lander: gold legs and a grey cabin
+// The Moon lander: a grey cabin with a window and antenna, on a gold-foil base with four legs
 function drawLander(x, y, flame) {
   x = Math.round(x); y = Math.round(y);
-  ctx.fillStyle = '#1a1426'; ctx.fillRect(x - 5, y - 9, 10, 7);
-  ctx.fillStyle = '#c9cde0'; ctx.fillRect(x - 4, y - 8, 8, 5);
-  ctx.fillStyle = '#4da3ff'; ctx.fillRect(x - 1, y - 7, 2, 2);
-  ctx.fillStyle = '#ffd166'; ctx.fillRect(x - 5, y - 3, 10, 2);
-  ctx.fillRect(x - 6, y - 1, 1, 2); ctx.fillRect(x + 5, y - 1, 1, 2);
-  ctx.fillRect(x - 7, y + 1, 2, 1); ctx.fillRect(x + 5, y + 1, 2, 1);
-  if (flame) { ctx.fillStyle = Math.floor(performance.now() / 60) % 2 ? '#ff8c42' : '#ffd166'; ctx.fillRect(x - 1, y - 1, 2, 3 + Math.floor(Math.random() * 2)); }
+  const P = (dx, dy, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x + dx, y + dy, w, h); };
+  P(1, -13, 1, 3, '#c9cde0'); P(0, -14, 3, 1, '#c9cde0');            // antenna
+  P(-5, -10, 10, 7, '#1a1426');                                       // cabin outline
+  P(-4, -9, 8, 5, '#c9cde0'); P(-4, -9, 8, 1, '#e8e6ff'); P(2, -9, 2, 5, '#9aa0b8');   // shine and shadow
+  P(-3, -8, 3, 2, '#4da3ff'); P(-3, -8, 1, 1, '#c9eefc');            // window
+  P(-6, -4, 12, 3, '#1a1426'); P(-5, -4, 10, 2, '#ffd166');           // gold foil base
+  P(-4, -4, 2, 1, '#fff3b0'); P(1, -3, 3, 1, '#c89a30');
+  P(-6, -1, 1, 2, '#c9cde0'); P(5, -1, 1, 2, '#c9cde0');              // legs
+  P(-7, 1, 3, 1, '#8a8fb0'); P(4, 1, 3, 1, '#8a8fb0');                // foot pads
+  P(-1, -1, 2, 1, '#4a4f72');                                         // engine bell
+  if (flame) {
+    const f = 3 + Math.floor(Math.random() * 3);
+    P(-1, 0, 2, f, Math.floor(performance.now() / 60) % 2 ? '#ff8c42' : '#ffd166'); P(0, 0, 1, f - 1, '#fff3b0');
+  }
+}
+
+// A rocky asteroid with shading and craters (r = radius)
+function drawAsteroid(x, y, r) {
+  x = Math.round(x); y = Math.round(y);
+  for (let dy = -r; dy < r; dy++) {
+    const half = Math.round(Math.sqrt(Math.max(0, r * r - (dy + 0.5) * (dy + 0.5))));
+    ctx.fillStyle = '#3a2f26'; ctx.fillRect(x - half, y + dy, half * 2, 1);
+    ctx.fillStyle = dy < 0 ? '#9a8f78' : '#7a6f5a'; ctx.fillRect(x - half + 1, y + dy, Math.max(0, half * 2 - 2), 1);
+  }
+  if (r >= 3) {
+    ctx.fillStyle = '#5a4a3a'; ctx.fillRect(x - Math.floor(r / 2), y - 1, 2, 2); ctx.fillRect(x + 1, y + 1, Math.max(1, Math.floor(r / 3)), 1);
+    ctx.fillStyle = '#b8ad94'; ctx.fillRect(x - Math.floor(r / 2), y - r + 1, 2, 1);
+  }
+}
+
+// Your spaceship flying sideways: nose cone, window, flag stripe, fins and a flame
+function drawShipSide(x, y) {
+  x = Math.round(x); y = Math.round(y);
+  const P = (dx, dy, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x + dx, y + dy, w, h); };
+  const fl = Math.floor(performance.now() / 80) % 2;
+  P(-4 - fl, -1, 4 + fl, 2, fl ? '#ff8c42' : '#ffd166'); P(-2, 0, 2, 1, '#fff3b0');   // flame
+  P(0, -4, 3, 2, '#d7263d'); P(0, 2, 3, 2, '#d7263d');               // fins
+  P(1, -3, 13, 6, '#1a1426'); P(2, -2, 12, 4, '#e8e6ff'); P(2, 1, 12, 1, '#b8bcd0');   // body with shadow
+  P(14, -2, 2, 4, '#1a1426'); P(14, -1, 2, 2, '#d7263d'); P(16, -1, 1, 2, '#1a1426');  // nose
+  P(5, -2, 3, 4, game.me.color);                                       // flag stripe
+  P(10, -1, 2, 2, '#4da3ff'); P(10, -1, 1, 1, '#c9eefc');              // window
 }
 
 // ---------- Mini game: FLY TO THE MOON ----------
@@ -115,17 +149,9 @@ const MoonCruise = (function () {
     const size = 6 + Math.round((1 - Math.max(0, left) / TIME) * 30);
     ctx.fillStyle = '#c9cde0'; ctx.fillRect(W - 14 - size, 20, size, size);
     ctx.fillStyle = '#8a8fb0'; ctx.fillRect(W - 12 - size + Math.floor(size / 3), 22 + Math.floor(size / 3), Math.max(1, Math.floor(size / 5)), Math.max(1, Math.floor(size / 5)));
-    for (const r of rocks) {
-      ctx.fillStyle = '#5a4a3a'; ctx.fillRect(Math.round(r.x - r.r), Math.round(r.y - r.r), r.r * 2, r.r * 2);
-      ctx.fillStyle = '#8a7f6a'; ctx.fillRect(Math.round(r.x - r.r + 1), Math.round(r.y - r.r + 1), r.r * 2 - 2, r.r * 2 - 2);
-    }
+    for (const r of rocks) drawAsteroid(r.x, r.y, r.r);
     // your ship
-    const sy = Math.round(y);
-    ctx.fillStyle = '#1a1426'; ctx.fillRect(12, sy - 3, 16, 6);
-    ctx.fillStyle = '#e8e6ff'; ctx.fillRect(13, sy - 2, 13, 4);
-    ctx.fillStyle = game.me.color; ctx.fillRect(17, sy - 2, 3, 4);
-    ctx.fillStyle = '#4da3ff'; ctx.fillRect(23, sy - 1, 2, 2);
-    ctx.fillStyle = Math.floor(performance.now() / 80) % 2 ? '#ff8c42' : '#ffd166'; ctx.fillRect(8, sy - 1, 4, 2);
+    drawShipSide(12, y);
     if (flash > 0) { ctx.fillStyle = 'rgba(255,80,80,0.35)'; ctx.fillRect(0, 0, W, H); }
     ctx.font = '6px "Press Start 2P", monospace'; ctx.textAlign = 'center';
     ctx.fillStyle = '#ffffff'; ctx.fillText(message, 80, 116);
@@ -340,11 +366,16 @@ const MoonWalk = (function () {
     }
     // the astronaut in a white Moon suit
     const ax = Math.round(x), ay = Math.round(y);
+    const back = facing > 0 ? ax - 6 : ax + 4;
+    ctx.fillStyle = '#1a1426'; ctx.fillRect(back, ay - 9, 3, 7);                // backpack
+    ctx.fillStyle = '#c9cde0'; ctx.fillRect(back + 1, ay - 8, 1, 5);
     ctx.fillStyle = '#1a1426'; ctx.fillRect(ax - 4, ay - 11, 8, 12);
     ctx.fillStyle = '#ffffff'; ctx.fillRect(ax - 3, ay - 10, 6, 10);
-    ctx.fillStyle = '#ffd166'; ctx.fillRect(ax - 2 + (facing > 0 ? 1 : 0), ay - 9, 3, 3);
+    ctx.fillStyle = '#d8dae8'; ctx.fillRect(facing > 0 ? ax - 3 : ax + 2, ay - 6, 1, 6);   // suit shadow
+    ctx.fillStyle = '#ffd166'; ctx.fillRect(ax - 2 + (facing > 0 ? 1 : 0), ay - 9, 3, 3);   // gold visor
+    ctx.fillStyle = '#fff3b0'; ctx.fillRect(ax - 2 + (facing > 0 ? 1 : 0), ay - 9, 1, 1);   // visor shine
     ctx.fillStyle = game.me.color; ctx.fillRect(ax - 3, ay - 5, 6, 1);
-    ctx.fillStyle = '#8a8fb0'; ctx.fillRect(facing > 0 ? ax - 5 : ax + 4, ay - 8, 1, 5);
+    ctx.fillStyle = '#8a8fb0'; ctx.fillRect(ax - 3, ay - 1, 2, 1); ctx.fillRect(ax + 1, ay - 1, 2, 1);   // boots
     // the air bar
     ctx.fillStyle = '#0b0f1a'; ctx.fillRect(6, 6, 50, 5);
     ctx.fillStyle = air / airMax > 0.3 ? '#9be7ff' : '#ff6b6b'; ctx.fillRect(7, 7, Math.round(48 * air / airMax), 3);

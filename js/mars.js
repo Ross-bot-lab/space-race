@@ -327,9 +327,7 @@ const SolarStorm = (function () {
       ctx.fillRect(x, w.gap + w.size / 2, 3, H - 10 - (w.gap + w.size / 2));
     }
     const sy = Math.round(y);
-    ctx.fillStyle = '#1a1426'; ctx.fillRect(12, sy - 3, 16, 6);
-    ctx.fillStyle = '#e8e6ff'; ctx.fillRect(13, sy - 2, 13, 4);
-    ctx.fillStyle = game.me.color; ctx.fillRect(17, sy - 2, 3, 4);
+    drawShipSide(12, sy);
     if (flash > 0) { ctx.fillStyle = 'rgba(255,209,102,0.4)'; ctx.fillRect(0, 0, W, H); }
     ctx.font = '6px "Press Start 2P", monospace'; ctx.textAlign = 'center';
     ctx.fillStyle = '#ffffff'; ctx.fillText(message, 80, 112); ctx.textAlign = 'left';
@@ -724,12 +722,16 @@ const MarsRover = (function () {
     }
     // the rover
     const rx = Math.round(x), ry = Math.round(y);
-    ctx.fillStyle = '#1a1426'; ctx.fillRect(rx - 8, ry - 8, 16, 6);
-    ctx.fillStyle = '#e8e6ff'; ctx.fillRect(rx - 7, ry - 7, 14, 4);
-    ctx.fillStyle = game.me.color; ctx.fillRect(rx - 7, ry - 7, 14, 1);
-    ctx.fillStyle = '#c9cde0'; ctx.fillRect(rx + 4, ry - 12, 1, 5); ctx.fillStyle = '#ffd166'; ctx.fillRect(rx + 3, ry - 13, 3, 2);
-    ctx.fillStyle = '#1a1426';
-    for (const wx of [-6, 0, 5]) ctx.fillRect(rx + wx, ry - 2, 3, 3);
+    const P = (dx, dy, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(rx + dx, ry + dy, w, h); };
+    P(-8, -11, 7, 2, '#2a3f9e'); for (let i = 0; i < 7; i += 2) P(-8 + i, -11, 1, 2, '#4da3ff');   // solar panel
+    P(-5, -9, 1, 1, '#c9cde0');
+    P(-8, -8, 16, 6, '#1a1426'); P(-7, -7, 14, 4, '#e8e6ff'); P(-7, -4, 14, 1, '#b8bcd0');          // body and shadow
+    P(-7, -7, 14, 1, game.me.color);
+    P(1, -6, 3, 2, '#4da3ff');                                                                       // camera window
+    P(4, -12, 1, 5, '#c9cde0'); P(3, -13, 3, 2, '#ffd166');                                         // antenna dish
+    if (Math.floor(t * 3) % 2) P(4, -14, 1, 1, '#ff6b6b');                                          // blinking light
+    const roll = Math.floor(x / 2) % 2;                                                              // wheels turn as you drive
+    for (const wx of [-6, 0, 5]) { P(wx, -2, 3, 3, '#1a1426'); P(wx + 1, -1 + (roll ? -1 : 0), 1, 1, '#8a8fb0'); }
     ctx.fillStyle = '#0b0f1a'; ctx.fillRect(6, 6, 50, 5);
     ctx.fillStyle = battery / batteryMax > 0.3 ? '#3ddc84' : '#ff6b6b'; ctx.fillRect(7, 7, Math.round(48 * battery / batteryMax), 3);
     ctx.font = '6px "Press Start 2P", monospace'; ctx.textAlign = 'center';

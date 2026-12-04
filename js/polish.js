@@ -76,7 +76,7 @@ const Sound = (function () {
 const muteBtn = document.createElement('button');
 muteBtn.id = 'muteBtn';
 muteBtn.setAttribute('aria-label', 'Sound on or off');
-document.body.appendChild(muteBtn);
+document.getElementById('skipBtn').parentElement.appendChild(muteBtn);   // inside the game screen, bottom-left
 Sound.setMuted(Sound.isMuted());
 muteBtn.addEventListener('click', () => { Sound.setMuted(!Sound.isMuted()); if (!Sound.isMuted()) { Sound.wake(); Sound.sfx.coin(); } });
 

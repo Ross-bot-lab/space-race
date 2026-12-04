@@ -18,28 +18,37 @@ const Sprites = (function () {
   // ---------- PEOPLE (12 x 20) ----------
   // K outline, H hair, S skin, E eyes, m mouth, C clothes, P trousers,
   // B boots, R red, W white, G goggles, F country patch
+  // Extra detail letters: h hair shine, r rosy cheeks, n nose, s neck shadow,
+  // L collar, z zip/buttons, c clothes shadow, k belt, u buckle, q trouser shadow, b boot shine
   const BODY = [
     '...KKKKKK...',
-    '..KHHHHHHK..',
-    '.KHHHHHHHHK.',
+    '..KHHhhHHK..',
+    '.KHhHHHHHHK.',
     '.KHSSSSSSHK.',
     '.KSSESSESSK.',
-    '.KSSSSSSSSK.',
+    '.KrSSnSSSrK.',
     '..KSSmmSSK..',
-    '...KKSSKK...',
-    '..KCCCCCCK..',
-    '.KFCCCCCCCK.',
-    'KCCKCCCCKCCK',
-    'KCCKCCCCKCCK',
-    'KCCKCCCCKCCK',
-    'KSSKCCCCKSSK',
-    '.KKKPPPPKKK.',
-    '...KPPPPK...',
-    '...KPPPPK...',
-    '...KPKKPK...',
+    '...KKssKK...',
+    '..KCLCCLcK..',
+    '.KFCCzCCccK.',
+    'KCcKCzCcKCcK',
+    'KCcKCzCcKCcK',
+    'KCcKkukkKCcK',
+    'KSSKCCCcKSSK',
+    '.KKKPPPqKKK.',
+    '...KPqPqK...',
+    '...KPqPqK...',
+    '...KqKKqK...',
     '...KBKKBK...',
-    '..KBBKKBBK..',
+    '..KbBKKbBK..',
   ];
+
+  // A darker (f < 1) or lighter (f > 1) version of a colour like '#ff8c42'
+  function shade(hex, f) {
+    if (!hex || hex[0] !== '#' || hex.length !== 7) return hex;
+    const ch = (i) => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * f + (f > 1 ? 20 : 0))));
+    return '#' + [1, 3, 5].map((i) => ch(i).toString(16).padStart(2, '0')).join('');
+  }
 
   // Swap some rows of the body for a role's special look
   function withRows(base, changes) {
@@ -112,6 +121,11 @@ const Sprites = (function () {
         colors.L = '#6a4428';
       }
     }
+    // Shading: work out darker and lighter shades of each colour automatically
+    colors = { h: shade(colors.H, 1.35), r: '#e8908a', n: shade(colors.S, 0.85), s: shade(colors.S, 0.75),
+               L: shade(colors.C, 1.25), z: shade(colors.C, 0.7), c: shade(colors.C, 0.78), k: '#2a2030',
+               u: '#ffd166', q: shade(colors.P, 0.75), b: '#6a5a50', ...colors };
+    if (look.job === 'pilot' && look.country === 'ussr' && !look.suit) colors.L = '#6a4428';
     if (look.long && !look.suit) {
       // longer hair that falls past the ears to the shoulders
       rows = withRows(rows, { 4: '.KHSESSESHK.', 5: '.KHSSSSSSHK.', 6: 'KHHSSmmSSHHK', 7: 'KHHKKSSKKHHK', 8: '.KH' + rows[8].slice(3, 9) + 'HK.' });
