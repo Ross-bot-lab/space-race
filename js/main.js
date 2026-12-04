@@ -137,6 +137,7 @@ function setMode(newMode) {
   document.getElementById('roomPanel').hidden = mode !== 'room';
   document.getElementById('backArrow').hidden = !['hangar', 'lab', 'room'].includes(mode);
   if (!inBase) document.getElementById('chatSpot').hidden = true;
+  document.getElementById('skipBtn').hidden = !(game && game.test && SKIPS.some((k) => k.mode === mode));   // skip.js
   if (game && game.test && mode === 'base') game.ap = ACTION_POINTS;   // test mode: actions never run out
   if (game) renderTopBar();
 }

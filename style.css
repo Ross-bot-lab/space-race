@@ -366,3 +366,7 @@ button.big { padding: 14px 18px; }
 
 /* the secret flag button: invisible, you have to find it */
 .hotspot.secret, .hotspot.secret:hover, .hotspot.secret:focus-visible { border-color: transparent; background: none; }
+
+/* TEST MODE: the skip button in the bottom-right corner during mini games */
+#skipBtn { position: absolute; right: 10px; bottom: 10px; z-index: 50; padding: 6px 10px; font-size: 10px; background: var(--red); color: #fff; }
+#skipBtn[hidden] { display: none; }
