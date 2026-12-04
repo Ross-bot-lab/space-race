@@ -8,8 +8,9 @@
 // - If the rival wins a first, the newspapers report it, your crew read it and
 //   feel sad, and your leaders cut your budget a little.
 // - Sometimes the rival tries to tempt your friends at the Embassy.
-// - 2-player mode (coming): if the rival had nearly given up and then wins a
-//   first, they cheer up and send a few extra materials to a player for a few seasons.
+// - If the rival had nearly given up and then wins a first, they cheer up and
+//   offer you a small friendship deal: a few extra materials for a few seasons.
+//   (Only in 1-player games: in 2-player mode there is no computer rival.)
 // - Unhappy crew work worse, just like hungry crew (see "struggling").
 
 const FIRSTS = [
@@ -98,8 +99,7 @@ function seasonForRival() {
         `Your leaders cut your budget by ${game.me.money(100)}.</p>` +
         '<p class="sky">Don\'t give up: beat them to the next world first!</p>');
       // They had nearly given up, and this win cheers them up: they offer you a little friendship
-      // (Ross: this deal is for the 2-player mode only, where they help the player who is behind)
-      if (wasLow && game.players === 2) {
+      if (wasLow) {
         game.rivalTruce = TRUCE_SEASONS;
         notes.push(`<p class="gold">&#129309; The ${game.rival.name} team is in a good mood again. They offer a small friendship deal: ` +
           `they will send you a few extra materials for ${TRUCE_SEASONS} seasons!</p>`);
