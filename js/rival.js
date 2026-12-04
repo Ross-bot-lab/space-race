@@ -56,6 +56,7 @@ function claimFirst(key) {
   game.firstStreak += 1;
   game.budget += 200;
   for (const ally of Object.values(game.allies)) changeFriendship(ally, 5);
+  if (game.players === 2) return claimFirstTwoPlayer(f);
   const wasOk = game.rivalMorale >= GIVE_UP_BELOW;
   changeRivalMorale(game.firstStreak >= STREAK_TO_SHAKE ? -25 : -15);   // losing hurts their morale
   let html = `<p class="gold">&#129351; WORLD FIRST: ${f.name}! You beat the ${game.rival.name}!</p>` +
@@ -74,9 +75,54 @@ function claimFirst(key) {
   return html;
 }
 
+// 2 players: the other player hears the bad news at the start of their turn
+function claimFirstTwoPlayer(f) {
+  const o = otherPlayer();
+  const keep = game; game = o; ensureRival(); game = keep;
+  o.firsts[f.key] = 'rival';
+  o.firstStreak = 0;
+  o.budget = Math.max(0, o.budget - 100);
+  for (const c of o.crew) c.mood = Math.max(0, c.mood - 10);
+  logEvent(`WORLD FIRST: ${f.name}!`);
+  tellOtherPlayer(`<div class="newspaper"><p>"${game.me.name}: ${f.name}!"</p>` +
+    `<p style="font-weight:normal">The ${game.me.people} team has beaten you to it.</p></div>` +
+    '<p class="red">Your crew read the newspapers and feel sad (unhappy crew work worse!). ' +
+    `Your leaders cut your budget by ${o.me.money(100)}.</p>`);
+  renderTopBar();
+  return `<p class="gold">&#129351; WORLD FIRST: ${f.name}! You beat the ${game.rival.name}!</p>` +
+    `<p class="green">Bonus ${game.me.money(200)}, and every friendly country likes you more (+5).</p>`;
+}
+
+// 2 players: no computer rival. A country that likes the other player more
+// than you might be tempted away.
+function seasonForRivalTwoPlayer() {
+  const notes = [];
+  const o = otherPlayer();
+  for (const ally of Object.values(game.allies)) {
+    if (ally.message && ally.message.type === 'rival' && ally.message.turn < game.turn) {
+      ally.message = null;
+      changeFriendship(ally, -8);
+      notes.push(`<p class="red">You never answered ${ally.name} about the ${game.rival.name}'s deal. They feel ignored (-8).</p>`);
+    }
+  }
+  const tempted = Object.values(game.allies).filter((a) => !a.message &&
+    Object.values(o.allies).find((b) => b.name === a.name).friendship > a.friendship);
+  if (game.turn >= 3 && tempted.length && Math.random() < 0.3) {
+    const ally = tempted[Math.floor(Math.random() * tempted.length)];
+    ally.message = {
+      type: 'rival', turn: game.turn, change: [6, -5, -15],
+      text: `The ${game.rival.name} has offered ${ally.name} a big deal to work with them instead. Will you still be our friends?`,
+      replies: ['Of course! You are our best friends.', 'Do what you like.', 'Go on then, see if we care.'],
+    };
+    notes.push(`<p class="gold">The ${game.rival.name} is trying to win ${ally.name} away from you! Visit the Embassy.</p>`);
+  }
+  return notes;
+}
+
 // Called at the end of each season. Returns news lines (HTML).
 function seasonForRival() {
   ensureRival();
+  if (game.players === 2) return seasonForRivalTwoPlayer();
   const notes = [];
   const speed = rivalSpeed();
   game.rivalPoints += speed;
@@ -94,7 +140,7 @@ function seasonForRival() {
       game.budget = Math.max(0, game.budget - 100);
       for (const c of game.crew) c.mood = Math.max(0, c.mood - 10);
       notes.push(`<div class="newspaper"><p>"${game.rival.name}: ${next.name}!"</p>` +
-        `<p style="font-weight:normal">The ${game.rival.people} have beaten you to it.</p></div>` +
+        `<p style="font-weight:normal">The ${game.rival.people} team has beaten you to it.</p></div>` +
         '<p class="red">Your crew read the newspapers and feel sad (unhappy crew work worse!). ' +
         `Your leaders cut your budget by ${game.me.money(100)}.</p>` +
         '<p class="sky">Don\'t give up: beat them to the next world first!</p>');
@@ -155,8 +201,9 @@ function worldFirstsHtml() {
   return '<p class="gold" style="text-align:left">WORLD FIRSTS</p>' + rows +
     `<p class="sky" style="text-align:left">You ${mine} &middot; ${game.rival.name} ${theirs}` +
     (game.firstStreak >= 2 ? ` &middot; <span class="gold">${game.firstStreak} in a row!</span>` : '') + '</p>' +
+    (game.players === 2 ? '' :
     `<p style="text-align:left">${game.rival.name} MORALE <span class="bar" style="display:inline-block;width:80px;height:8px;background:#1b1240;border:1px solid var(--edge);vertical-align:middle">` +
     `<i style="display:block;height:100%;width:${game.rivalMorale}%;background:${game.rivalMorale < GIVE_UP_BELOW ? 'var(--red)' : 'var(--gold)'}"></i></span> ${game.rivalMorale}%` +
     (game.rivalMorale < GIVE_UP_BELOW ? ' <span class="green">(giving up!)</span>' : '') + '</p>' +
-    (game.rivalTruce > 0 ? `<p class="green" style="text-align:left">&#129309; Friendship deal: +${TRUCE_GIFT} of every material for ${game.rivalTruce} more season${game.rivalTruce === 1 ? '' : 's'}</p>` : '');
+    (game.rivalTruce > 0 ? `<p class="green" style="text-align:left">&#129309; Friendship deal: +${TRUCE_GIFT} of every material for ${game.rivalTruce} more season${game.rivalTruce === 1 ? '' : 's'}</p>` : ''));
 }

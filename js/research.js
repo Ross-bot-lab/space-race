@@ -135,6 +135,7 @@ function finishResearch() {
   const p = RESEARCH[key];
   game.research.done[key] = true;
   game.research.current = null;
+  logEvent(`Finished research: ${p.name}.`);
   game.progress = Math.min(100, game.progress + (key === 'capsule' ? 6 : 2));
   if (key === 'capsule') return 'RESEARCH DONE: the CREWED CAPSULE is ready! People can fly in space soon.';
   return `RESEARCH DONE: ${p.name}! Build it in the Workshop.`;

@@ -124,6 +124,7 @@ function crewLaunchResult(outcome, stats, c) {
   game.budget = Math.max(0, game.budget - cost);
   const lost = wearParts(crash ? 0.4 : 1);
   if (crash) { c.hurt = HURT_SEASONS; c.mood = Math.max(0, c.mood - 10); }
+  logEvent(crash ? `A crewed flight went wrong! ${c.name} escaped, a little hurt.` : 'Aborted a crewed flight. Everyone is safe.');
   const doctor = crewMember('doctor');
   setMode('base');
   showDialog(crash ? 'ESCAPE ROCKET FIRED!' : 'FLIGHT ABORTED',
@@ -142,6 +143,7 @@ function crewLanded(c, photos, walk, land) {
   game.done.personInSpace = true;
   game.crewFlights = (game.crewFlights || 0) + 1;
   c.flights = (c.flights || 0) + 1;
+  logEvent(`${c.name} flew into space and came home safely!`);
   c.full = Math.max(0, c.full - 30);
   const score = Math.round((photos + walk + land) / 3);
   const bonus = (first ? 600 : 200) + score * 2;

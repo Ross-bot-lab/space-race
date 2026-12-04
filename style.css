@@ -360,3 +360,6 @@ button.big { padding: 14px 18px; }
 .firstRow { display: flex; justify-content: space-between; gap: 8px; text-align: left; margin-bottom: 4px; }
 
 .countryCard { display: flex; flex-direction: column; gap: 4px; text-align: left; border: 2px solid var(--edge); border-radius: 4px; padding: 8px; margin-bottom: 8px; font-size: 0.85em; line-height: 1.5; }
+
+/* 2-player mode: which player's turn it is, in the top bar */
+.playerTag { background: var(--you); color: #fff; padding: 0 4px; border: 1px solid var(--edge); }

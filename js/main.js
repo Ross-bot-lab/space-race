@@ -142,7 +142,8 @@ function setMode(newMode) {
 }
 
 function renderTopBar() {
-  document.getElementById('date').textContent = dateText();
+  document.getElementById('date').innerHTML = (game.players === 2 ?
+    `<span class="playerTag">${game.playerNum === 1 ? '&#9664; P1' : 'P2 &#9654;'}</span> ` : '') + dateText();
   document.getElementById('budget').textContent = game.me.money(game.budget);
   document.getElementById('ap').textContent =
     'ACTIONS ' + '■'.repeat(game.ap) + '□'.repeat(ACTION_POINTS - game.ap);
@@ -158,26 +159,45 @@ function renderTopBar() {
   myFill.classList.toggle('behind', game.progress < game.rivalProgress);
 }
 
-// ---------- 5. Picking your country ----------
+// ---------- 5. Picking 1 or 2 players, then your country ----------
 function showCountryPicker() {
   setMode('pick');
   const saved = readSave();
   const buttons = [
-    { label: '<span class="flag usa"></span>USA', onClick: () => startGame('usa') },
-    { label: '<span class="flag ussr"></span>SOVIET UNION', onClick: () => startGame('ussr') },
+    { label: '1 PLAYER', onClick: showOnePlayerPicker },
+    { label: '2 PLAYERS', onClick: showTwoPlayerPicker },
     { label: 'TEST MODE', onClick: showTestPicker },
   ];
   if (saved) buttons.unshift({ label: '&#128190; CONTINUE SAVED GAME', onClick: () => loadGame(saved) });
+  let savedText = '';
+  if (saved) {
+    const g = saved.duo ? saved.players[0] : saved;
+    savedText = `<p class="gold">You have a saved game: ` +
+      (saved.duo ? `2 players, ${COUNTRIES[saved.players[0].countryKey].name} v ${COUNTRIES[saved.players[1].countryKey].name}` : COUNTRIES[saved.countryKey].name) +
+      `, ${SEASONS[g.turn % 4]} ${1957 + Math.floor(g.turn / 4)}.</p>`;
+  }
   showDialog('SPACE RACE',
-    '<p>It is spring 1957. The race to space has begun.</p>' +
-    (saved ? `<p class="gold">You have a saved game: ${COUNTRIES[saved.countryKey].name}, ${SEASONS[saved.turn % 4]} ${1957 + Math.floor(saved.turn / 4)}.</p>` : '') +
-    '<p class="sky">Which space agency will you lead?</p>' +
-    Object.values(COUNTRIES).map((c) =>
+    '<p>It is spring 1957. The race to space has begun.</p>' + savedText +
+    '<p class="sky">How many players?</p>' +
+    '<p><span class="gold">1 PLAYER:</span> race against a computer country.</p>' +
+    '<p><span class="gold">2 PLAYERS:</span> two people take turns on this computer, one country each.</p>',
+    buttons);
+}
+function countryCardsHtml() {
+  return Object.values(COUNTRIES).map((c) =>
       `<div class="countryCard"><b style="color:${c.color === '#3b6dff' ? '#7aa6ff' : '#ff6b7a'}">${c.name}</b>` +
       `<span>Starts with ${c.money(c.startBudget)}, plus ${c.money(c.income)} a season.</span>` +
       `<span>Plenty of: <span class="gold">${c.rich}</span></span>` +
-      `<span class="sky">${c.strengths}</span></div>`).join(''),
-    buttons);
+      `<span class="sky">${c.strengths}</span></div>`).join('');
+}
+function showOnePlayerPicker() {
+  showDialog('1 PLAYER',
+    '<p class="sky">Which space agency will you lead?</p>' + countryCardsHtml(),
+    [
+      { label: '<span class="flag usa"></span>USA', onClick: () => startGame('usa') },
+      { label: '<span class="flag ussr"></span>SOVIET UNION', onClick: () => startGame('ussr') },
+      { label: 'BACK', onClick: showCountryPicker },
+    ]);
 }
 
 // ---------- Saving and loading ----------
@@ -186,6 +206,7 @@ const SAVE_KEY = 'spaceRaceSave';
 function readSave() {
   try {
     const data = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (data && data.duo) return data.players && data.players.every((g) => COUNTRIES[g.countryKey]) ? data : null;
     return data && COUNTRIES[data.countryKey] ? data : null;
   } catch (e) { return null; }
 }
@@ -194,9 +215,10 @@ function clearSave() {                  // restarting wipes the old save
 }
 function saveGame() {
   // "me" and "rival" hold functions, so we save just the country key and rebuild them on load
-  const { me, rival, ...rest } = game;
+  const strip = (g) => { const { me, rival, ...rest } = g; return rest; };
+  const data = duo ? { duo: true, current: duo.current, players: duo.players.map(strip) } : strip(game);
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(rest));
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
     showDialog('GAME SAVED',
       `<p class="green">Saved: ${dateText()}.</p>` +
       '<p class="sky">Next time you open the game, pick CONTINUE SAVED GAME to carry on from here.</p>' +
@@ -209,13 +231,19 @@ function saveGame() {
   }
 }
 function loadGame(saved) {
+  if (saved.duo) { loadTwoPlayer(saved); return; }
+  duo = null;
+  rebuildSaved(saved);
+  RoomCrew.reset();
+  setMode('base');
+  hideDialog();
+}
+function rebuildSaved(saved) {        // turns a saved game back into a playable one
   newGame(saved.countryKey);
   Object.assign(game, saved);
   game.research = game.research || { current: null, done: {} };   // saves from before the Research Lab
   game.animals = game.animals || makeAnimals(game.countryKey);     // saves from before the Kennel
-  RoomCrew.reset();
-  setMode('base');
-  hideDialog();
+  return game;
 }
 document.getElementById('saveBtn').addEventListener('click', () => {
   if (!dialog.hidden || mode !== 'base') return;
@@ -235,6 +263,7 @@ function showTestPicker() {
     ]);
 }
 function startTestGame(countryKey) {
+  duo = null;
   newGame(countryKey);
   game.test = true;
   game.budget = 9000;
@@ -251,6 +280,7 @@ function startTestGame(countryKey) {
 }
 
 function startGame(countryKey) {
+  duo = null;
   newGame(countryKey);
   setMode('base');
   showDialog('WELCOME, DIRECTOR',
@@ -270,7 +300,7 @@ function startGame(countryKey) {
 const STATIONS = [
   { id: 'embassy',  name: 'EMBASSY', x: 1, y: 31, w: 20, h: 42, open: openEmbassy },
   { id: 'workshop', name: 'WORKSHOP', x: 21, y: 31, w: 20, h: 42, open: openWorkshop, low: true },
-  { id: 'lab',      name: 'LAB', x: 42, y: 12, w: 18, h: 61, open: openLab },
+  { id: 'lab',      name: 'LAB', x: 42, y: 31, w: 18, h: 42, open: openLab },
   { id: 'canteen',  name: 'CANTEEN', x: 61, y: 33, w: 20, h: 40, open: openCanteen },
   { id: 'kennel',   name: 'KENNEL', x: 83, y: 33, w: 20, h: 40, open: openKennel, low: true },
   { id: 'depot',    name: 'SUPPLY DEPOT', x: 85, y: 74, w: 24, h: 22, open: openDepot },
@@ -348,20 +378,20 @@ const WINDOW = { x: 64, y: 10, w: 42, h: 19 };
   r.fillRect(WINDOW.x - 2, WINDOW.y, 2, WINDOW.h);
   r.fillRect(WINDOW.x + WINDOW.w, WINDOW.y, 2, WINDOW.h);
   r.fillRect(WINDOW.x + WINDOW.w / 2 - 1, WINDOW.y, 2, WINDOW.h);
-  // The Research Lab door, with a little round window and a sign
-  r.fillStyle = '#1a1426'; r.fillRect(42, 12, 18, 61);
-  r.fillStyle = '#c9cde0'; r.fillRect(43, 13, 16, 60);
-  r.fillStyle = '#e8e6ff'; r.fillRect(44, 14, 14, 58);
-  r.fillStyle = '#1a1426'; r.fillRect(47, 24, 8, 8);
-  r.fillStyle = '#4da3ff'; r.fillRect(48, 25, 6, 6);
-  r.fillStyle = '#9be7ff'; r.fillRect(48, 25, 2, 2);
-  r.fillStyle = '#8a8fb0'; r.fillRect(55, 44, 2, 4);          // handle
-  r.fillStyle = '#3ddc84'; r.fillRect(45, 15, 12, 6);           // green LAB sign
+  // The Research Lab door (the same height as the other doors), with a little round window and a sign
+  r.fillStyle = '#1a1426'; r.fillRect(42, 31, 18, 41);
+  r.fillStyle = '#c9cde0'; r.fillRect(43, 32, 16, 40);
+  r.fillStyle = '#e8e6ff'; r.fillRect(44, 33, 14, 39);
+  r.fillStyle = '#1a1426'; r.fillRect(47, 42, 8, 8);
+  r.fillStyle = '#4da3ff'; r.fillRect(48, 43, 6, 6);
+  r.fillStyle = '#9be7ff'; r.fillRect(48, 43, 2, 2);
+  r.fillStyle = '#8a8fb0'; r.fillRect(55, 54, 2, 4);          // handle
+  r.fillStyle = '#3ddc84'; r.fillRect(45, 34, 12, 6);           // green LAB sign
   r.fillStyle = '#0b3d22';
   // tiny L A B letters
-  r.fillRect(46, 16, 1, 4); r.fillRect(46, 19, 2, 1);
-  r.fillRect(49, 16, 2, 1); r.fillRect(49, 16, 1, 4); r.fillRect(51, 17, 1, 3); r.fillRect(49, 18, 3, 1);
-  r.fillRect(53, 16, 1, 4); r.fillRect(54, 16, 1, 1); r.fillRect(54, 18, 1, 1); r.fillRect(54, 19, 1, 1); r.fillRect(55, 17, 1, 1);
+  r.fillRect(46, 35, 1, 4); r.fillRect(46, 38, 2, 1);
+  r.fillRect(49, 35, 2, 1); r.fillRect(49, 35, 1, 4); r.fillRect(51, 36, 1, 3); r.fillRect(49, 37, 3, 1);
+  r.fillRect(53, 35, 1, 4); r.fillRect(54, 35, 1, 1); r.fillRect(54, 37, 1, 1); r.fillRect(54, 38, 1, 1); r.fillRect(55, 36, 1, 1);
   // Skirting board where the wall meets the floor
   r.fillStyle = '#3b2d7a';
   r.fillRect(0, 72, W, 2);
@@ -640,6 +670,7 @@ function buildPart(key, worker = crewMember('engineer'), skill = 3) {
       const launches = 1 + Math.floor(quality / 20) + (mk - 1) * 2;   // better Mks last longer
       const bonus = quality * 2;                     // up to 200k extra funding
       game.parts[key] = { quality, launches, mk };
+      logEvent(`Built a new ${name} (quality ${quality}%).`);
       game.done['build_' + key] = true;
       game.budget += bonus;
       // Each part moves your ship along the Mars bar. It never moves back.
@@ -690,6 +721,7 @@ function startSupplyRun(driver, skill) {
       for (const c of drivers) work(c.role, 15);
       for (const m of Object.keys(MATERIAL_NAMES)) game.materials[m] += got[m];
       game.stats.collected += got.metal + got.fuel + got.electronics;
+      logEvent(`Collected ${got.metal + got.fuel + got.electronics} materials on a supply run.`);
       setMode('base');
       const total = got.metal + got.fuel + got.electronics;
       showDialog('MATERIALS COLLECTED',
@@ -991,6 +1023,7 @@ function animalLanded(score, animal) {
   const first = !game.done.animalFlight;
   game.done.animalFlight = true;
   animal.flights += 1;
+  logEvent(`${animal.name} the ${KIND_WORDS[animal.kind].toLowerCase()} flew to space and back!`);
   animal.full = Math.max(0, animal.full - 30);
   const bonus = (first ? 250 : 100) + Math.round(score);
   game.budget += bonus;
@@ -1032,6 +1065,7 @@ function launchResult(outcome, stats) {
   if (outcome === 'orbit') {
     const first = game.satellites === 0;
     game.satellites += 1;
+    logEvent(first ? 'Launched their first satellite into orbit!' : 'Launched another satellite.');
     const bonus = first ? 400 : 150;
     game.budget += bonus;
     game.progress = Math.min(100, game.progress + (first ? 10 : 3));
@@ -1055,6 +1089,7 @@ function launchResult(outcome, stats) {
     const cost = 100;
     game.budget = Math.max(0, game.budget - cost);
     const lost = wearParts(1);
+    logEvent('Aborted a satellite launch. The rocket came down safely.');
     renderTopBar();
     showDialog('LAUNCH ABORTED',
       '<p>The rocket floats down safely on its parachute.</p>' +
@@ -1066,6 +1101,7 @@ function launchResult(outcome, stats) {
     game.budget = Math.max(0, game.budget - cost);
     const lost = wearParts(0.4);           // you can only salvage some parts from the wreck
     for (const c of game.crew) c.mood = Math.max(0, c.mood - 5);
+    logEvent('A rocket crashed! They are clearing up the mess.');
     renderTopBar();
     showDialog('ROCKET CRASHED!',
       `<p class="red">${stats.fuel <= 0 ? 'It ran out of fuel' : 'It was too badly damaged'} and fell back to Earth.</p>` +
@@ -1150,7 +1186,7 @@ document.getElementById('restartBtn').addEventListener('click', () => {
     '<p>Start a brand new game from spring 1957?</p>' +
     '<p class="red">Everything in this game will be lost, including your saved game.</p>',
     [
-      { label: 'YES, RESTART', onClick: () => { clearSave(); showCountryPicker(); } },
+      { label: 'YES, RESTART', onClick: () => { clearSave(); duo = null; showCountryPicker(); } },
       { label: 'NO, KEEP PLAYING', onClick: hideDialog },
     ]);
 });
@@ -1213,6 +1249,7 @@ function friendWord(f) {
 function changeFriendship(ally, amount) {
   ally.friendship = Math.max(0, Math.min(100, ally.friendship + amount));
   if (ally.friendship >= 60) game.done.goodFriend = true;
+  if (amount > 0) pullFriendAway(ally, amount);      // 2 players: the other player loses a little (twoplayer.js)
 }
 
 // Messages a country might send. {C} becomes the country's name.
@@ -1354,6 +1391,12 @@ function seasonForAllies() {
 // ---------- 8. Ending a turn ----------
 document.getElementById('endTurn').addEventListener('click', () => {
   if (!dialog.hidden || mode !== 'base') return;
+  if (game.players === 2) { endTurnTwoPlayer(); return; }    // twoplayer.js
+  showDialog('SPACE NEWS', seasonNewsHtml(), [{ label: 'CONTINUE', onClick: hideDialog }]);
+});
+
+// Moves the game on one season and returns the news about it (HTML)
+function seasonNewsHtml() {
   game.turn += 1;
   game.ap = ACTION_POINTS;
   game.budget += game.me.income;
@@ -1375,9 +1418,8 @@ document.getElementById('endTurn').addEventListener('click', () => {
   const crewNotes = seasonForCrew();
   const rivalNotes = seasonForRival();
   renderTopBar();
-  showDialog('SPACE NEWS',
-    `<p class="sky">${dateText()}</p>` +
-    `<p>"${news}"</p>` +
+  return `<p class="sky">${dateText()}</p>` +
+    (game.players === 2 ? '' : `<p>"${news}"</p>`) +
     `<p class="green">Your government gives you ${game.me.money(game.me.income)} for the new season.</p>` +
     (spoiled ? `<p class="red">${spoiled} meal${spoiled === 1 ? '' : 's'} went off and had to be thrown away.</p>` : '') +
     (hungry.length ? `<p class="red">Hungry and unhappy: ${hungry.join(', ')}. Feed them at the Canteen!</p>` : '') +
@@ -1385,9 +1427,8 @@ document.getElementById('endTurn').addEventListener('click', () => {
     (animalNote ? `<p class="red">${animalNote}</p>` : '') +
     crewNotes.map((n) => `<p class="sky">${n}</p>`).join('') +
     rivalNotes.join('') +
-    allyNotes.map((n) => `<p class="sky">${n}</p>`).join(''),
-    [{ label: 'CONTINUE', onClick: hideDialog }]);
-});
+    allyNotes.map((n) => `<p class="sky">${n}</p>`).join('');
+}
 
 // ---------- 9. The game loop: update, draw, repeat ----------
 let last = performance.now();
