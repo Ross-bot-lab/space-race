@@ -382,3 +382,8 @@ button.big { padding: 14px 18px; }
 .skillList > .gold { font-size: 1.4em; line-height: 1; font-family: sans-serif; }
 #stationBtn { background: #5a3fb0; color: #fff; border-bottom-color: #2e1f66; }
 #stationBtn[hidden] { display: none; }
+
+/* Greenhouse buttons (Mars journey) */
+#greenControls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+#greenControls[hidden] { display: none; }
+#greenControls button { padding: 16px 4px; background: #1f8a50; color: #fff; touch-action: none; user-select: none; }

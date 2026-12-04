@@ -23,6 +23,11 @@ const SKIPS = [
   { mod: MoonWalk,    mode: 'moonwalk', result: [90, 6] },
   { mod: Checkup,     mode: 'checkup',  result: [90] },
   { mod: Dock,        mode: 'dock',     result: [90, true] },
+  { mod: SolarStorm,  mode: 'storm',    result: [90] },
+  { mod: Greenhouse,  mode: 'greenhouse', result: [90] },
+  { mod: MarsLand,    mode: 'marsland', result: [90, true] },
+  { mod: MarsBase,    mode: 'marsbase', result: [100, {}] },
+  { mod: MarsRover,   mode: 'rover',    result: [90, 6] },
 ];
 
 let skipTarget = null;     // the mini game that started most recently, and its options

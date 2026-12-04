@@ -20,6 +20,7 @@ const FIRSTS = [
   { key: 'spacewalk', name: 'FIRST SPACEWALK',       target: 20 },
   { key: 'moon',      name: 'FIRST ON THE MOON',     target: 32 },
   { key: 'station',   name: 'FIRST SPACE STATION',   target: 38 },
+  { key: 'mars',      name: 'FIRST ON MARS',         target: 64 },
 ];
 const STREAK_TO_SHAKE = 3;
 const GIVE_UP_BELOW = 20;        // rival morale under this: they start to give up

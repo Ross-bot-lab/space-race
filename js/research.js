@@ -25,6 +25,14 @@ const RESEARCH = {
                says: 'A giant rocket strong enough to fly all the way to the Moon.' },
   lander:    { name: 'MOON LANDER', cost: 600, seasons: 4, needs: ['capsule'],
                says: 'A little spider-legged ship that lands on the Moon and takes off again.' },
+  nuclear:   { name: 'NUCLEAR ENGINE', cost: 900, seasons: 6, needs: ['station'],
+               says: 'A super-powerful engine for the long trip to Mars.' },
+  marsship:  { name: 'MARS SHIP', cost: 1000, seasons: 6, needs: ['nuclear'],
+               says: 'A big ship with beds, a gym and a greenhouse for 3 crew.' },
+  marslander: { name: 'MARS LANDER', cost: 800, seasons: 5, needs: ['nuclear', 'lander'],
+               says: 'Parachutes and rockets to land in the thin Mars air.' },
+  basekit:   { name: 'MARS BASE KIT', cost: 800, seasons: 5, needs: ['marsship'],
+               says: 'Bubble domes, solar panels and a rover garage.' },
   station:   { name: 'STATION MODULES', cost: 650, seasons: 4, needs: ['moonrocket'],
                says: 'Pieces for a space station, built one at a time in the Workshop.' },
 };
@@ -63,7 +71,7 @@ function renderLabPanel() {
     html += '<div class="labNow"><span class="sky">No research going on. Pick a project below (1 action + money).</span></div>';
   }
   // four rows: Mk2, Mk3, capsule, then the Moon
-  const rows = [['engine2', 'guidance2', 'tank2'], ['engine3', 'guidance3', 'tank3'], ['capsule'], ['moonrocket', 'lander', 'station']];
+  const rows = [['engine2', 'guidance2', 'tank2'], ['engine3', 'guidance3', 'tank3'], ['capsule'], ['moonrocket', 'lander', 'station'], ['nuclear', 'marsship', 'marslander', 'basekit']];
   html += rows.map((row) => '<div class="labRow">' + row.map((key) => {
     const p = RESEARCH[key];
     const done = r.done[key];
@@ -155,6 +163,10 @@ function finishResearch() {
     return game.research.done.moonrocket && game.research.done.lander
       ? `RESEARCH DONE: ${p.name}! You can now launch a MOON MISSION from the Hangar!`
       : `RESEARCH DONE: ${p.name}! Now research the ${key === 'lander' ? 'MOON ROCKET' : 'MOON LANDER'} too.`;
+  }
+  if (MARS_RESEARCH.includes(key)) {
+    return marsUnlocked() ? `RESEARCH DONE: ${p.name}! Everything is ready: launch the MARS MISSION from the Hangar!`
+      : `RESEARCH DONE: ${p.name}! Mars is getting closer...`;
   }
   if (key === 'station') return 'RESEARCH DONE: STATION MODULES! Build the first piece in the Workshop.';
   if (key === 'capsule') return 'RESEARCH DONE: the CREWED CAPSULE is ready! People can fly in space soon.';

@@ -119,11 +119,12 @@ function setMode(newMode) {
   document.getElementById('topbar').hidden = mode === 'pick';
   document.getElementById('baseBar').hidden = !inBase;
   document.getElementById('hotspots').hidden = !inBase;
-  document.getElementById('hud').hidden = !['fuelmix', 'wire', 'chef', 'seam', 'flight', 'supply', 'favour', 'calm', 'landing', 'sim', 'orbit', 'walk', 'cruise', 'moonland', 'moonwalk', 'checkup', 'dock'].includes(mode);
+  document.getElementById('hud').hidden = !['fuelmix', 'wire', 'chef', 'seam', 'flight', 'supply', 'favour', 'calm', 'landing', 'sim', 'orbit', 'walk', 'cruise', 'moonland', 'moonwalk', 'checkup', 'dock', 'storm', 'greenhouse', 'marsland', 'marsbase', 'rover'].includes(mode);
   document.getElementById('simControls').hidden = mode !== 'sim';
   document.getElementById('snapControls').hidden = mode !== 'orbit';
   document.getElementById('beatControls').hidden = mode !== 'checkup';
-  document.getElementById('walkControls').hidden = !['walk', 'cruise', 'moonland', 'moonwalk', 'dock'].includes(mode);
+  document.getElementById('walkControls').hidden = !['walk', 'cruise', 'moonland', 'moonwalk', 'dock', 'storm', 'marsland', 'rover'].includes(mode);
+  document.getElementById('greenControls').hidden = mode !== 'greenhouse';
   document.getElementById('calmControls').hidden = mode !== 'calm';
   document.getElementById('landControls').hidden = mode !== 'landing';
   document.getElementById('radioControls').hidden = mode !== 'favour';
@@ -278,6 +279,9 @@ function startTestGame(countryKey) {
   crewMember('pilot').trained = 60;                                   // test mode: the pilot is trained
   game.research.done.moonrocket = true; game.research.done.lander = true;   // test mode: Moon missions unlocked
   game.research.done.station = true;                                        // test mode: space station unlocked
+  for (const k of ['nuclear', 'marsship', 'marslander', 'basekit']) game.research.done[k] = true;   // test mode: Mars unlocked
+  crewMember('astronaut1').trained = 60; crewMember('astronaut2').trained = 60;
+  crewMember('astronaut1').longStay = true;                                 // test mode: someone has done a long stay
   for (let i = 0; i < 6; i++) game.food.push({ made: 0 });
   setMode('base');
   hideDialog();
@@ -1022,12 +1026,15 @@ document.getElementById('launchBtn').addEventListener('click', () => {
     '<p><span class="gold">CREWED FLIGHT:</span> send a trained person into space! ' +
     (crewedUnlocked() ? '<span class="green">Ready to go.</span>' :
       `<span class="red">Needs ${[game.research.done.capsule ? '' : 'the CREWED CAPSULE (Research Lab)', game.done.animalFlight ? '' : 'a successful animal flight'].filter(Boolean).join(' and ')}.</span>`) + '</p>' +
+    (game.research.done.station ? '<p><span class="gold">MARS MISSION:</span> the big one! A crew of 3 flies to Mars and back. ' +
+      (marsUnlocked() ? '<span class="green">Ready to go.</span>' : `<span class="red">Needs ${marsNeeds()}.</span>`) + '</p>' : '') +
     (game.research.done.capsule ? '<p><span class="gold">MOON MISSION:</span> fly to the Moon, land and walk on it! ' +
       (moonUnlocked() ? '<span class="green">Ready to go.</span>' : `<span class="red">Needs ${moonNeeds()}.</span>`) + '</p>' : ''),
     [{ label: '&#128752; SATELLITE', onClick: () => { hideDialog(); doLaunch(null); } }]
       .concat(ready.map((a) => ({ label: 'FLY ' + a.name, onClick: () => { hideDialog(); doLaunch(a); } })))
       .concat(crewedUnlocked() ? [{ label: '&#128104;&#8205;&#128640; CREWED FLIGHT', onClick: chooseFlyer }] : [])
       .concat(moonUnlocked() ? [{ label: '&#127765; MOON MISSION', onClick: chooseMoonCrew }] : [])
+      .concat(marsUnlocked() ? [{ label: '&#128308; MARS MISSION', onClick: chooseMarsCrew }] : [])
       .concat(stationUnlocked() && ensureStation().ready ? [{ label: '&#128752; STATION PIECE', onClick: () => { hideDialog(); stationLaunch(); } }] : [])
       .concat([{ label: 'CANCEL', onClick: hideDialog }]));
 });
@@ -1263,11 +1270,13 @@ const GOALS = [
   { text: 'Research STATION MODULES', bar: true, done: () => game.research.done.station },
   { text: 'Finish the space station (all 5 pieces)', bar: true, done: () => game.done.stationDone },
   { text: 'Send someone on a long stay at the station', done: () => game.done.longStay },
+  { text: 'Research the 4 Mars technologies', bar: true, done: () => marsUnlocked() },
+  { text: 'Land on Mars, build a base and come home: WIN!', bar: true, done: () => game.done.mars },
   { text: 'Make a good friend at the Embassy (friendship 60+)', done: () => game.done.goodFriend },
   { text: 'Collect 20 materials on supply runs', count: () => game.stats.collected, of: 20 },
   { text: 'Cook 10 meals in the Canteen', count: () => game.stats.meals, of: 10 },
 ];
-const FUTURE_GOALS = ['Build a base on Mars and bring the crew home'];
+const FUTURE_GOALS = [];
 
 function openGoals() {
   const isDone = (g) => (g.count ? g.count() >= g.of : !!g.done());
@@ -1284,7 +1293,7 @@ function openGoals() {
     rows +
     '<p class="sky" style="text-align:left">&#9733; = moves your rocket along the Mars bar</p>' +
     worldFirstsHtml() +
-    '<p style="text-align:left;opacity:0.6">Coming later: ' + FUTURE_GOALS.join(', ') + '.</p>',
+    (FUTURE_GOALS.length ? '<p style="text-align:left;opacity:0.6">Coming later: ' + FUTURE_GOALS.join(', ') + '.</p>' : ''),
     [{ label: 'CLOSE', onClick: hideDialog }]);
 }
 
@@ -1527,6 +1536,23 @@ function loop(now) {
   } else if (mode === 'orbit') {
     Orbit.update(dt);
     Orbit.draw();
+  } else if (mode === 'journey') {
+    drawJourney();
+  } else if (mode === 'storm') {
+    SolarStorm.update(dt);
+    SolarStorm.draw();
+  } else if (mode === 'greenhouse') {
+    Greenhouse.update(dt);
+    Greenhouse.draw();
+  } else if (mode === 'marsland') {
+    MarsLand.update(dt);
+    MarsLand.draw();
+  } else if (mode === 'marsbase') {
+    MarsBase.update(dt);
+    MarsBase.draw();
+  } else if (mode === 'rover') {
+    MarsRover.update(dt);
+    MarsRover.draw();
   } else if (mode === 'dock') {
     Dock.update(dt);
     Dock.draw();
