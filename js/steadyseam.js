@@ -107,7 +107,7 @@ const SteadySeam = (function () {
         c.fillStyle = '#0b0f1a'; c.fillRect(53, 10, 4, 4);
       }) +
       (opts.skill ? `<p>Welder skill: <span class="gold">${'★'.repeat(skill)}${'☆'.repeat(5 - skill)}</span></p>` : '') +
-      (opts.hungry ? '<p class="red">Your welder is hungry: the metal heats up faster!</p>' : '') +
+      (opts.hungry ? '<p class="red">Your welder is hungry or unhappy: the metal heats up faster!</p>' : '') +
       '<p class="sky">Pick a level. Harder levels score more.</p>',
       Object.keys(LEVELS).map((k) => ({ label: LEVELS[k].name, onClick: () => begin(k) })));
   }

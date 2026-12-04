@@ -80,7 +80,7 @@ const QuickChef = (function () {
         });
         c.fillStyle = '#ffd166'; c.fillRect(13, 15, 10, 2);         // the next one to press
       }) +
-      (opts.hungry ? '<p class="red">Your chef is hungry and works slower: less time!</p>' : '') +
+      (opts.hungry ? '<p class="red">Your chef is hungry or unhappy and works slower: less time!</p>' : '') +
       `<p class="sky">You have ${timeLimit} seconds.</p>`,
       [{ label: 'START COOKING', onClick: begin }]);
   }

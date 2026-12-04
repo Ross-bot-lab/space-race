@@ -155,6 +155,8 @@ function crewLanded(c, photos, walk, land) {
   const lost = wearParts(1);
   const hadResearch = !!game.research.current;
   const researchNote = cutResearch(1);
+  let firstNote = claimFirst('person');
+  if (walk >= 50) { game.done.spacewalk = true; firstNote += claimFirst('spacewalk'); }
   renderTopBar();
   const headlines = first ? [
     `"${c.name.replace('DR ', '')}: FIRST PERSON IN SPACE!"`,
@@ -169,7 +171,8 @@ function crewLanded(c, photos, walk, land) {
       '<p class="sky">Countries around the world read the news too. Your friends like you more (+10)!</p>' +
       '<p class="gold">&#9733; A gold star goes up on the Goals poster!</p>' : '') +
     (lost.length ? `<p class="red">Worn out after the flight: ${lost.join(', ')}. Rebuild in the Workshop.</p>` : '') +
-    (researchNote ? `<p class="gold">${researchNote}</p>` : hadResearch ? '<p class="sky">Inspired scientists: your research is 1 season sooner!</p>' : ''),
+    (researchNote ? `<p class="gold">${researchNote}</p>` : hadResearch ? '<p class="sky">Inspired scientists: your research is 1 season sooner!</p>' : '') +
+    firstNote,
     [{ label: 'HOORAY!', onClick: hideDialog }]);
 }
 

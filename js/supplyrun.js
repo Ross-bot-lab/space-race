@@ -96,7 +96,7 @@ const SupplyRun = (function () {
         c.fillStyle = '#ff8c42'; c.fillRect(52, 14, 4, 4);
         c.fillStyle = '#ffd166'; c.fillRect(6, 4, 4, 4);
       }) +
-      (opts.slow ? '<p class="red">Your driver is hungry: the truck drives slower!</p>' : '') +
+      (opts.slow ? '<p class="red">Your driver is hungry or unhappy: the truck drives slower!</p>' : '') +
       `<p class="sky">You have ${TIME_LIMIT} seconds.</p>`,
       [{ label: 'START DRIVING', onClick: begin }]);
   }

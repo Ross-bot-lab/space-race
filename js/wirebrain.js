@@ -150,7 +150,7 @@ const WireBrain = (function () {
         c.fillStyle = '#ffffff';                                     // a turn arrow over it
         c.fillRect(56, 2, 4, 1); c.fillRect(59, 2, 1, 3); c.fillRect(58, 4, 3, 1);
       }) +
-      (opts.hungry ? '<p class="red">Your engineer is hungry and works slower: less time!</p>' : '') +
+      (opts.hungry ? '<p class="red">Your engineer is hungry or unhappy and works slower: less time!</p>' : '') +
       `<p class="sky">You have ${TIME_LIMIT} seconds.</p>`,
       [{ label: 'START WIRING', onClick: begin }]);
   }

@@ -66,7 +66,7 @@ const FuelMix = (function () {
         c.fillRect(24, 20, 6, 1); c.fillRect(25, 19, 1, 3);
         c.fillRect(46, 20, 6, 1); c.fillRect(50, 19, 1, 3);
       }) +
-      (opts.hungry ? '<p class="red">Your engineer is hungry and works slower: the green zone moves faster!</p>' : ''),
+      (opts.hungry ? '<p class="red">Your engineer is hungry or unhappy and works slower: the green zone moves faster!</p>' : ''),
       [{ label: 'START TEST', onClick: begin }]);
   }
 

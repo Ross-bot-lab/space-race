@@ -14,6 +14,8 @@ const COUNTRIES = {
     startMaterials: { metal: 3, fuel: 3, electronics: 5 },
     collect: { metal: [1, 2], fuel: [1, 3], electronics: [2, 4] },  // [smallest, biggest]
     money: (k) => '$' + formatThousands(k),
+    strengths: 'More money every season. Lots of ELECTRONICS, so guidance computers are easy to build.',
+    rich: 'ELECTRONICS',
   },
   ussr: {
     name: 'SOVIET UNION',
@@ -24,6 +26,8 @@ const COUNTRIES = {
     startMaterials: { metal: 5, fuel: 5, electronics: 2 },
     collect: { metal: [2, 4], fuel: [2, 4], electronics: [0, 2] },
     money: (k) => formatThousands(k) + ' RUB',
+    strengths: 'Lots of METAL and FUEL, so engines and fuel tanks are easy to build. Less money each season.',
+    rich: 'METAL and FUEL',
   },
 };
 
@@ -167,7 +171,12 @@ function showCountryPicker() {
   showDialog('SPACE RACE',
     '<p>It is spring 1957. The race to space has begun.</p>' +
     (saved ? `<p class="gold">You have a saved game: ${COUNTRIES[saved.countryKey].name}, ${SEASONS[saved.turn % 4]} ${1957 + Math.floor(saved.turn / 4)}.</p>` : '') +
-    '<p class="sky">Which space agency will you lead?</p>',
+    '<p class="sky">Which space agency will you lead?</p>' +
+    Object.values(COUNTRIES).map((c) =>
+      `<div class="countryCard"><b style="color:${c.color === '#3b6dff' ? '#7aa6ff' : '#ff6b7a'}">${c.name}</b>` +
+      `<span>Starts with ${c.money(c.startBudget)}, plus ${c.money(c.income)} a season.</span>` +
+      `<span>Plenty of: <span class="gold">${c.rich}</span></span>` +
+      `<span class="sky">${c.strengths}</span></div>`).join(''),
     buttons);
 }
 
@@ -620,7 +629,7 @@ function buildPart(key, worker = crewMember('engineer'), skill = 3) {
   game.budget -= c.money;
   for (const m of Object.keys(MATERIAL_NAMES)) game.materials[m] -= c[m];
   const engineer = worker;
-  const hungry = isHungry(engineer);       // a hungry worker works slower
+  const hungry = struggling(engineer);     // a hungry or unhappy worker works slower
   setMode(p.mode);
   p.game.start({
     title: 'BUILD ' + name,
@@ -670,7 +679,7 @@ function openDepot() {
 function startSupplyRun(driver, skill) {
   game.ap -= 1;
   const drivers = driver ? [driver] : [crewMember('astronaut1'), crewMember('astronaut2')];
-  const slow = drivers.some(isHungry);                 // hungry drivers drive slower
+  const slow = drivers.some(struggling);               // hungry or unhappy drivers drive slower
   const weights = {};
   for (const m of Object.keys(MATERIAL_NAMES)) weights[m] = game.me.collect[m][1] + 1;
   setMode('supply');
@@ -815,7 +824,7 @@ function openCanteen() {
 function cookMeals() {
   game.ap -= 1;
   const chef = crewMember('chef');
-  const hungry = isHungry(chef);
+  const hungry = struggling(chef);
   setMode('chef');
   QuickChef.start({
     title: 'QUICK CHEF',
@@ -866,6 +875,7 @@ function openHangar() {
   const rows = game.crew.map((c) => {
     const status = crewHurt(c) ? '<span class="red">HURT: RESTING</span>' :
       isHungry(c) ? '<span class="red">HUNGRY: WORKS SLOWER</span>' :
+      c.mood < 40 ? '<span class="red">UNHAPPY: WORKS WORSE</span>' :
       crewTrained(c) ? '<span class="green">READY &#127891;</span>' : '<span class="green">READY</span>';
     const hearts = '♥'.repeat(Math.ceil(c.mood / 20)) + '♡'.repeat(5 - Math.ceil(c.mood / 20));
     return `<div class="crewRow"><span class="gold">${c.name}</span> <span class="sky">${ROLES[c.role].title}</span>` +
@@ -902,6 +912,7 @@ function crewPosition(i) {
 function showCrewCard(c) {
   const [rel, relColor, relText] = relationship(c.mood);
   const status = isHungry(c) ? '<span class="red">HUNGRY: works slower</span>' :
+    c.mood < 40 ? '<span class="red">UNHAPPY: works worse (cheer them up!)</span>' :
     c.full < 60 ? '<span class="gold">PECKISH: will need food soon</span>' : '<span class="green">WELL FED: working well</span>';
   showDialog(c.name,
     `<p class="sky">${ROLES[c.role].title} &middot; ${c.woman ? 'WOMAN' : 'MAN'}</p>` +
@@ -988,6 +999,7 @@ function animalLanded(score, animal) {
   const lost = wearParts(1);
   const hadResearch = !!game.research.current;
   const researchNote = cutResearch(1);
+  const firstNote = claimFirst('animal');
   renderTopBar();
   showDialog(first ? 'FIRST ANIMAL IN SPACE!' : 'SAFE HOME!',
     `<p class="gold">${animal.name} the ${KIND_WORDS[animal.kind].toLowerCase()} is home safe` +
@@ -998,6 +1010,7 @@ function animalLanded(score, animal) {
     `<p class="green">Leaders reward you with ${game.me.money(bonus)}. The crew cheer for ${animal.name}!</p>` +
     (lost.length ? `<p class="red">Worn out after the flight: ${lost.join(', ')}. Rebuild in the Workshop.</p>` : '') +
     (researchNote ? `<p class="gold">${researchNote}</p>` : hadResearch ? '<p class="sky">Inspired scientists: your research is 1 season sooner!</p>' : '') +
+    firstNote +
     `<p style="opacity:0.7">${animal.name} is very hungry after the trip. Feed them at the Kennel.</p>`,
     [{ label: 'HOORAY!', onClick: hideDialog }]);
 }
@@ -1026,6 +1039,7 @@ function launchResult(outcome, stats) {
     const lost = wearParts(1);
     const hadResearch = !!game.research.current;
     const researchNote = cutResearch(1);       // a success inspires the scientists: research 1 season sooner
+    const firstNote = claimFirst('satellite');
     renderTopBar();
     showDialog(first ? 'SATELLITE IN ORBIT!' : 'ANOTHER SATELLITE UP!',
       (first ? `<p class="gold">"${game.me.name} satellite circles the Earth!" say newspapers around the world.</p>` +
@@ -1034,7 +1048,8 @@ function launchResult(outcome, stats) {
       `<p class="green">Leaders reward you with ${game.me.money(bonus)}. Your crew cheer!</p>` +
       `<p>Fuel left: ${stats.fuel}%. Hull: ${'♥'.repeat(stats.hull)}</p>` +
       (lost.length ? `<p class="red">Worn out after the flight: ${lost.join(', ')}. Rebuild in the Workshop.</p>` : '') +
-      (researchNote ? `<p class="gold">${researchNote}</p>` : hadResearch ? '<p class="sky">Inspired scientists: your research is 1 season sooner!</p>' : ''),
+      (researchNote ? `<p class="gold">${researchNote}</p>` : hadResearch ? '<p class="sky">Inspired scientists: your research is 1 season sooner!</p>' : '') +
+      firstNote,
       [{ label: 'HOORAY!', onClick: hideDialog }]);
   } else if (outcome === 'abort') {
     const cost = 100;
@@ -1171,6 +1186,7 @@ function openGoals() {
     (next ? `<p class="gold">NEXT STEP: ${next.text}</p>` : '<p class="green">All goals done for now!</p>') +
     rows +
     '<p class="sky" style="text-align:left">&#9733; = moves your rocket along the Mars bar</p>' +
+    worldFirstsHtml() +
     '<p style="text-align:left;opacity:0.6">Coming later: ' + FUTURE_GOALS.join(', ') + '.</p>',
     [{ label: 'CLOSE', onClick: hideDialog }]);
 }
@@ -1291,13 +1307,18 @@ function answerAlly(ally, i) {
     game.materials[m.take] -= 2;
     game.materials[m.give] += 3;
   }
-  changeFriendship(ally, REPLY_CHANGE[i]);
+  changeFriendship(ally, (m.change || REPLY_CHANGE)[i]);
   renderTopBar();
   const reactions = [
     `<p class="green">${ally.name} is delighted! Friendship goes up.</p>`,
     `<p>${ally.name} nods politely. Nothing changes.</p>`,
     `<p class="red">${ally.name} is offended! Friendship goes down.</p>`,
   ];
+  if (m.type === 'rival') {
+    reactions[0] = `<p class="green">${ally.name} turns down the ${game.rival.name}'s deal. They are staying your friends!</p>`;
+    reactions[1] = `<p class="red">${ally.name} is not sure about you now. Friendship goes down a little.</p>`;
+    reactions[2] = `<p class="red">${ally.name} is hurt, and might go and work with the ${game.rival.name}!</p>`;
+  }
   showDialog(ally.name,
     reactions[i] + (m.type === 'trade' && i === 0 ? `<p class="gold">Trade done: -2 ${MATERIAL_NAMES[m.take]}, +3 ${MATERIAL_NAMES[m.give]}.</p>` : ''),
     [{ label: 'BACK TO EMBASSY', onClick: openEmbassy }, { label: 'LEAVE', onClick: hideDialog }]);
@@ -1336,7 +1357,6 @@ document.getElementById('endTurn').addEventListener('click', () => {
   game.turn += 1;
   game.ap = ACTION_POINTS;
   game.budget += game.me.income;
-  game.rivalProgress = Math.min(100, game.rivalProgress + 0.4 + Math.random() * 0.6);
   const news = RIVAL_NEWS[game.newsIndex % RIVAL_NEWS.length].replace('{R}', game.rival.people);
   game.newsIndex += 1;
   // Food goes off if it's too old
@@ -1353,6 +1373,7 @@ document.getElementById('endTurn').addEventListener('click', () => {
   const researchNote = seasonForResearch();
   const animalNote = seasonForAnimals();
   const crewNotes = seasonForCrew();
+  const rivalNotes = seasonForRival();
   renderTopBar();
   showDialog('SPACE NEWS',
     `<p class="sky">${dateText()}</p>` +
@@ -1363,6 +1384,7 @@ document.getElementById('endTurn').addEventListener('click', () => {
     (researchNote ? `<p class="gold">${researchNote}</p>` : '') +
     (animalNote ? `<p class="red">${animalNote}</p>` : '') +
     crewNotes.map((n) => `<p class="sky">${n}</p>`).join('') +
+    rivalNotes.join('') +
     allyNotes.map((n) => `<p class="sky">${n}</p>`).join(''),
     [{ label: 'CONTINUE', onClick: hideDialog }]);
 });

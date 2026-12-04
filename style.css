@@ -356,3 +356,7 @@ button.big { padding: 14px 18px; }
 #snapBtn { flex: 1; padding: 18px; font-size: 1.2em; background: #ffd166; color: #1a1426; touch-action: none; user-select: none; }
 .newspaper { background: #f5f0e6; color: #1a1426; padding: 8px 10px; border-radius: 3px; margin-bottom: 10px; }
 .newspaper p { margin: 4px 0; font-weight: bold; }
+
+.firstRow { display: flex; justify-content: space-between; gap: 8px; text-align: left; margin-bottom: 4px; }
+
+.countryCard { display: flex; flex-direction: column; gap: 4px; text-align: left; border: 2px solid var(--edge); border-radius: 4px; padding: 8px; margin-bottom: 8px; font-size: 0.85em; line-height: 1.5; }
