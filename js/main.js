@@ -391,6 +391,24 @@ const WINDOW = { x: 64, y: 10, w: 42, h: 19 };
 function drawRoomFurniture() {
   const t = performance.now() / 1000;
 
+  // ---- Hangar door light: blinks green ----
+  ctx.fillStyle = Math.floor(t * 1.5) % 2 ? '#3ddc84' : '#1f5c3d';
+  ctx.fillRect(153, 22, 2, 2);
+
+  // ---- Your country's flag on the wall ----
+  ctx.fillStyle = '#c9c9d9';               // the rail it hangs from
+  ctx.fillRect(5, 12, 24, 1);
+  if (game) drawFlag(game.countryKey, 6, 14);
+
+  // ---- Ceiling lights ----
+  ctx.fillStyle = '#fff3b0';
+  for (const x of [18, 69, 121]) ctx.fillRect(x - 6, 6, 12, 1);
+}
+
+// The Supply Depot and the Arcade are drawn AFTER the crew,
+// so the crew walk behind them instead of hiding them.
+function drawFrontFurniture() {
+  const t = performance.now() / 1000;
   // ---- Supply depot: a desk with stacked crates and a clipboard ----
   drawSprite(CRATE, CRATE_COLORS, 88, 76, 1);
   drawSprite(CRATE, CRATE_COLORS, 98, 76, 1);
@@ -431,19 +449,6 @@ function drawRoomFurniture() {
   ctx.fillRect(122, 67, 2, 2);
   ctx.fillStyle = '#9be7ff';
   ctx.fillRect(126, 67, 2, 2);
-
-  // ---- Hangar door light: blinks green ----
-  ctx.fillStyle = Math.floor(t * 1.5) % 2 ? '#3ddc84' : '#1f5c3d';
-  ctx.fillRect(153, 22, 2, 2);
-
-  // ---- Your country's flag on the wall ----
-  ctx.fillStyle = '#c9c9d9';               // the rail it hangs from
-  ctx.fillRect(5, 12, 24, 1);
-  if (game) drawFlag(game.countryKey, 6, 14);
-
-  // ---- Ceiling lights ----
-  ctx.fillStyle = '#fff3b0';
-  for (const x of [18, 69, 121]) ctx.fillRect(x - 6, 6, 12, 1);
 }
 
 // Pixel flags, 22 x 14 pixels. Also used in the hangar.
@@ -1390,6 +1395,7 @@ function loop(now) {
     if (mode === 'base') RoomCrew.update(dt);
     drawBase();
     if (mode === 'base') RoomCrew.draw();
+    drawFrontFurniture();
   }
   requestAnimationFrame(loop);
 }

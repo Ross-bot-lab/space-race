@@ -208,11 +208,7 @@ function drawLab() {
     ctx.fillStyle = '#4da3ff'; ctx.fillRect(93, 72, 4, 3);
   }
 
-  // two scientists: the engineer and the doctor in lab coats
-  const scientists = [crewMember('engineer'), crewMember('doctor')];
-  scientists.forEach((c, i) => {
-    if (!c) return;
-    const blink = (t + i * 1.3) % 3.4 > 3.25;
-    Sprites.drawPerson(ctx, crewLook(c), 112 + i * 22, 52 + (i ? 2 : 0), 2, { blink });
-  });
+  // the doctor works in the lab (the engineer is in the Workshop)
+  const doc = crewMember('doctor');
+  if (doc) Sprites.drawPerson(ctx, crewLook(doc), 124, 54, 2, { blink: t % 3.4 > 3.25 });
 }

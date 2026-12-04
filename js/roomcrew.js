@@ -1,4 +1,4 @@
-// roomcrew.js: your crew walking around the main room.
+// roomcrew.js: your crew walking around the main room (the hallway).
 // They wander about, blink, and stop to chat.
 // When two of them are chatting, click the speech bubble to join in.
 // What you say changes how they feel about you.
@@ -6,7 +6,8 @@
 const RoomCrew = (function () {
   const SCALE = 2;           // crew are drawn twice as big as their sprite
   const FLOOR = 79;          // top of a person standing on the floor
-  const MIN_X = 1, MAX_X = 135;
+  const MIN_X = 1, MAX_X = 60;     // they stay left of the Supply Depot and the arcade
+  const STAY_IN_ROOMS = ['engineer', 'chef', 'doctor'];
   const WALK_SPEED = 10;     // canvas pixels per second
   const CHAT_LENGTH = 9;     // seconds a chat lasts
 
@@ -96,7 +97,9 @@ const RoomCrew = (function () {
   // Start everyone off spread out along the floor
   function reset() {
     crewRef = game.crew;
-    people = game.crew.map((c, i) => ({
+    // The engineer, chef and doctor stay in their rooms (Workshop, Canteen, Lab).
+    // Only the pilot and the two astronauts wander the hallway.
+    people = game.crew.filter((c) => !STAY_IN_ROOMS.includes(c.role)).map((c, i) => ({
       c, x: 4 + i * 26, target: null, wait: rand(0, 3), fart: 0, meeting: false, ready: false,
     }));
     chat = null;

@@ -18,7 +18,7 @@ Open `index.html` in any web browser (double-click it).
   - **Hangar**: see your rocket being built and check on your crew.
 - **Top bar**: season and year, budget, action points, materials, and the race to Mars.
 - **Crew**: six astronauts (pilot, 2 astronauts, engineer, doctor, chef). Work makes them hungry; hungry crew work slower and get unhappy.
-- **Crew in the main room**: they walk around, blink, and stop to chat. Click the speech bubble to join in. Kind answers make them happier. Happy, well-fed crew have exciting chats; hungry or upset crew moan.
+- **Crew in the main room**: the pilot and the two astronauts walk around the hallway (the engineer, chef and doctor stay in their Workshop, Canteen and Lab), blink, and stop to chat. Click the speech bubble to join in. Kind answers make them happier. Happy, well-fed crew have exciting chats; hungry or upset crew moan.
 - **Sprites**: three women and three men per crew, in work clothes for their job. The USA and Soviet rockets look different.
 - **Fuel tank**: weld it in Steady Seam (Easy, Normal or Hard: Hard has a faster torch). The engineer welds, or try your luck with someone else.
 - **Launch day**: once the engine, guidance and tank are built, press LAUNCH in the Hangar. Countdown, Fuel Mix for liftoff, steer past birds, balloons and space rocks, then fix the leaks to put a satellite in orbit. ABORT saves your parts for money.
