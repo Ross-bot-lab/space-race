@@ -8,6 +8,8 @@
 // - If the rival wins a first, the newspapers report it, your crew read it and
 //   feel sad, and your leaders cut your budget a little.
 // - Sometimes the rival tries to tempt your friends at the Embassy.
+// - If the rival had nearly given up and then wins a first, they cheer up and
+//   offer you a small friendship deal: a few extra materials for a few seasons.
 // - Unhappy crew work worse, just like hungry crew (see "struggling").
 
 const FIRSTS = [
@@ -19,6 +21,8 @@ const FIRSTS = [
 const STREAK_TO_SHAKE = 3;
 const GIVE_UP_BELOW = 20;        // rival morale under this: they start to give up
 const SHAKE_DROP = 10;           // how far the rival drops back on the Mars bar
+const TRUCE_SEASONS = 3;          // how long the rival's friendship deal lasts
+const TRUCE_GIFT = 2;             // materials of each kind they send each season
 
 // Hungry OR unhappy crew do worse work: their mini games are harder
 function struggling(c) { return isHungry(c) || c.mood < 40; }
@@ -30,6 +34,7 @@ function ensureRival() {
   if (game.rivalPoints === undefined) game.rivalPoints = 0;
   if (game.firstStreak === undefined) game.firstStreak = 0;
   if (game.rivalMorale === undefined) game.rivalMorale = 60;   // 0 to 100
+  if (game.rivalTruce === undefined) game.rivalTruce = 0;      // seasons left of their friendship deal
 }
 
 // How fast the rival is going this season
@@ -62,7 +67,7 @@ function claimFirst(key) {
   html += `<p class="sky">${game.rival.name} morale: ${game.rivalMorale}%.</p>`;
   if (wasOk && game.rivalMorale < GIVE_UP_BELOW) {
     html += `<p class="gold">The ${game.rival.name} team is losing heart and starting to give up! ` +
-      'But careful: they may try to team up with your friends instead.</p>';
+      'But careful: they may try to tempt your friends at the Embassy. And if they win a first back, they might offer you a friendship deal!</p>';
   }
   renderTopBar();
   return html;
@@ -81,6 +86,7 @@ function seasonForRival() {
     game.rivalDone[next.key] = true;
     game.rivalProgress = Math.min(100, game.rivalProgress + 6);
     if (!game.firsts[next.key]) {
+      const wasLow = game.rivalMorale < GIVE_UP_BELOW;
       game.firsts[next.key] = 'rival';
       game.firstStreak = 0;
       changeRivalMorale(25);                       // winning a first fires them up again
@@ -91,9 +97,22 @@ function seasonForRival() {
         '<p class="red">Your crew read the newspapers and feel sad (unhappy crew work worse!). ' +
         `Your leaders cut your budget by ${game.me.money(100)}.</p>` +
         '<p class="sky">Don\'t give up: beat them to the next world first!</p>');
+      // They had nearly given up, and this win cheers them up: they offer you a little friendship
+      if (wasLow) {
+        game.rivalTruce = TRUCE_SEASONS;
+        notes.push(`<p class="gold">&#129309; The ${game.rival.name} team is in a good mood again. They offer a small friendship deal: ` +
+          `they will send you a few extra materials for ${TRUCE_SEASONS} seasons!</p>`);
+      }
     } else {
       notes.push(`<p class="sky">The ${game.rival.name} has now managed the ${next.name.replace('FIRST ', '').toLowerCase()} too. But you were first!</p>`);
     }
+  }
+  // The rival's small friendship deal: a few extra materials each season
+  if (game.rivalTruce > 0) {
+    game.rivalTruce -= 1;
+    for (const m of Object.keys(MATERIAL_NAMES)) game.materials[m] += TRUCE_GIFT;
+    notes.push(`<p class="green">&#129309; Friendship deal: the ${game.rival.name} sends you +${TRUCE_GIFT} of every material` +
+      (game.rivalTruce > 0 ? ` (${game.rivalTruce} more season${game.rivalTruce === 1 ? '' : 's'}).` : '. That was the last delivery.') + '</p>');
   }
   // A ignored "rival deal" from last season: that friend drifts towards the rival
   for (const ally of Object.values(game.allies)) {
@@ -137,5 +156,6 @@ function worldFirstsHtml() {
     (game.firstStreak >= 2 ? ` &middot; <span class="gold">${game.firstStreak} in a row!</span>` : '') + '</p>' +
     `<p style="text-align:left">${game.rival.name} MORALE <span class="bar" style="display:inline-block;width:80px;height:8px;background:#1b1240;border:1px solid var(--edge);vertical-align:middle">` +
     `<i style="display:block;height:100%;width:${game.rivalMorale}%;background:${game.rivalMorale < GIVE_UP_BELOW ? 'var(--red)' : 'var(--gold)'}"></i></span> ${game.rivalMorale}%` +
-    (game.rivalMorale < GIVE_UP_BELOW ? ' <span class="green">(giving up!)</span>' : '') + '</p>';
+    (game.rivalMorale < GIVE_UP_BELOW ? ' <span class="green">(giving up!)</span>' : '') + '</p>' +
+    (game.rivalTruce > 0 ? `<p class="green" style="text-align:left">&#129309; Friendship deal: +${TRUCE_GIFT} of every material for ${game.rivalTruce} more season${game.rivalTruce === 1 ? '' : 's'}</p>` : '');
 }
