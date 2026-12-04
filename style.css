@@ -387,3 +387,13 @@ button.big { padding: 14px 18px; }
 #greenControls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 #greenControls[hidden] { display: none; }
 #greenControls button { padding: 16px 4px; background: #1f8a50; color: #fff; touch-action: none; user-select: none; }
+
+/* ---------- Finishing touches (polish.js) ---------- */
+#muteBtn { position: fixed; top: 8px; right: 8px; z-index: 100; padding: 6px 8px; font-size: 14px; background: var(--edge); color: #fff; }
+.diffRow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; margin-top: 10px; }
+.diffRow small { width: 100%; opacity: 0.75; }
+.diffBtn { padding: 6px 10px; font-size: 0.8em; background: #2a2450; color: #fff; }
+.diffBtn.on { background: var(--gold); color: #1a1426; }
+#hintBtn { background: #2a6b9e; color: #fff; }
+.titleArt { width: 100%; max-width: 360px; image-rendering: pixelated; display: block; margin: 0 auto 8px; }
+.guide p { text-align: left; }

@@ -48,6 +48,7 @@ function showTwoPlayerPicker() {
       { label: '<span class="flag ussr"></span>SOVIET UNION', onClick: () => startTwoPlayer('ussr') },
       { label: 'BACK', onClick: showCountryPicker },
     ]);
+  addGameDifficulty();
 }
 
 function startTwoPlayer(p1Key) {

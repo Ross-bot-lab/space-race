@@ -71,6 +71,7 @@ function newGame(countryKey) {
     done: {},                           // achievements you have unlocked
     stats: { collected: 0, meals: 0 },  // running totals for achievements
     research: { current: null, done: {} },   // the Research Lab: what's being worked on, and what's finished
+    difficulty: chosenDifficulty,       // EASY / NORMAL / HARD, picked on the start screen (polish.js)
     animals: makeAnimals(countryKey),   // space animals in the Kennel
   };
   document.documentElement.style.setProperty('--you', me.color);
@@ -170,6 +171,7 @@ function showCountryPicker() {
     { label: '1 PLAYER', onClick: showOnePlayerPicker },
     { label: '2 PLAYERS', onClick: showTwoPlayerPicker },
     { label: 'TEST MODE', onClick: showTestPicker },
+    { label: 'HOW TO PLAY', onClick: () => showGuide() },
   ];
   if (saved) buttons.unshift({ label: '&#128190; CONTINUE SAVED GAME', onClick: () => loadGame(saved) });
   let savedText = '';
@@ -180,6 +182,7 @@ function showCountryPicker() {
       `, ${SEASONS[g.turn % 4]} ${1957 + Math.floor(g.turn / 4)}.</p>`;
   }
   showDialog('SPACE RACE',
+    (typeof titleHtml === 'function' ? titleHtml() : '') +
     '<p>It is spring 1957. The race to space has begun.</p>' + savedText +
     '<p class="sky">How many players?</p>' +
     '<p><span class="gold">1 PLAYER:</span> race against a computer country.</p>' +
@@ -201,6 +204,7 @@ function showOnePlayerPicker() {
       { label: '<span class="flag ussr"></span>SOVIET UNION', onClick: () => startGame('ussr') },
       { label: 'BACK', onClick: showCountryPicker },
     ]);
+  addGameDifficulty();
 }
 
 // ---------- Saving and loading ----------
@@ -313,7 +317,7 @@ const STATIONS = [
   { id: 'kennel',   name: 'KENNEL', x: 83, y: 33, w: 20, h: 40, open: openKennel, low: true },
   { id: 'depot',    name: 'SUPPLY DEPOT', x: 85, y: 74, w: 24, h: 22, open: openDepot },
   { id: 'goals',    name: 'GOALS', x: 111, y: 8, w: 20, h: 28, open: openGoals },
-  { id: 'arcade',   name: 'ARCADE', x: 110, y: 40, w: 22, h: 56, open: openArcade },
+  { id: 'arcade',   name: 'ARCADE', x: 110, y: 40, w: 22, h: 56, open: () => openArcade() },
   { id: 'hangar',   name: 'HANGAR', x: 134, y: 14, w: 24, h: 58, open: openHangar },
   { id: 'flag',     name: '', x: 5, y: 12, w: 24, h: 17, open: openFlag, secret: true },   // a secret!
 ];
@@ -1189,14 +1193,16 @@ function drawHangar() {
   ctx.fillStyle = '#ffd166';
   for (let x = 0; x < W; x += 8) ctx.fillRect(x, 100, 4, 1);
   // Launch gantry (a tower of girders)
+  const gx = game.research.done.moonrocket ? 84 : 74;   // moves aside when the rocket gets side boosters
   ctx.fillStyle = '#d7263d';
-  ctx.fillRect(74, 30, 2, 70);
-  ctx.fillRect(82, 30, 2, 70);
-  for (let y = 32; y < 100; y += 8) ctx.fillRect(74, y, 10, 1);
+  ctx.fillRect(gx, 30, 2, 70);
+  ctx.fillRect(gx + 8, 30, 2, 70);
+  for (let y = 32; y < 100; y += 8) ctx.fillRect(gx, y, 10, 1);
   // The rocket: USA and Soviet rockets look different.
   // Dashed outlines show parts you haven't built yet.
   const mkOf = (k) => (game.parts[k] ? game.parts[k].mk || 1 : 0);   // 0 = not built
   Sprites.drawRocket(ctx, game.countryKey, 42, 37, { engine: mkOf('engine'), guidance: mkOf('guidance'), tank: mkOf('tank') });
+  if (typeof drawRocketUpgrades === 'function') drawRocketUpgrades(42, 37, t);   // the rocket grows as you research
   if (game.parts.guidance) {                                 // blinking lights on the computer
     ctx.fillStyle = Math.floor(t / 0.4) % 2 ? '#3ddc84' : '#ffd166';
     ctx.fillRect(game.countryKey === 'usa' ? 56 : 59, 53, 2, 2);
@@ -1507,75 +1513,75 @@ function loop(now) {
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
   if (mode === 'fuelmix') {
-    FuelMix.update(dt);
+    FuelMix.update(dt * gameSpeed());   // polish.js: EASY / HARD
     FuelMix.draw();
   } else if (mode === 'wire') {
-    WireBrain.update(dt);
+    WireBrain.update(dt * gameSpeed());   // polish.js: EASY / HARD
     WireBrain.draw();
   } else if (mode === 'favour') {
-    Favour.update(dt);
+    Favour.update(dt * gameSpeed());   // polish.js: EASY / HARD
     Favour.draw();
   } else if (mode === 'supply') {
-    SupplyRun.update(dt);
+    SupplyRun.update(dt * gameSpeed());   // polish.js: EASY / HARD
     SupplyRun.draw();
   } else if (mode === 'flight') {
     updateStars(dt, true);
-    Launch.update(dt);
+    Launch.update(dt * gameSpeed());   // polish.js: EASY / HARD
     Launch.draw();
   } else if (mode === 'seam') {
-    SteadySeam.update(dt);
+    SteadySeam.update(dt * gameSpeed());   // polish.js: EASY / HARD
     SteadySeam.draw();
   } else if (mode === 'chef') {
-    QuickChef.update(dt);
+    QuickChef.update(dt * gameSpeed());   // polish.js: EASY / HARD
     QuickChef.draw();
   } else if (mode === 'hangar') {
     drawHangar();
   } else if (mode === 'sim') {
-    Simulator.update(dt);
+    Simulator.update(dt * gameSpeed());   // polish.js: EASY / HARD
     Simulator.draw();
   } else if (mode === 'orbit') {
-    Orbit.update(dt);
+    Orbit.update(dt * gameSpeed());   // polish.js: EASY / HARD
     Orbit.draw();
   } else if (mode === 'journey') {
     drawJourney();
   } else if (mode === 'storm') {
-    SolarStorm.update(dt);
+    SolarStorm.update(dt * gameSpeed());   // polish.js: EASY / HARD
     SolarStorm.draw();
   } else if (mode === 'greenhouse') {
-    Greenhouse.update(dt);
+    Greenhouse.update(dt * gameSpeed());   // polish.js: EASY / HARD
     Greenhouse.draw();
   } else if (mode === 'marsland') {
-    MarsLand.update(dt);
+    MarsLand.update(dt * gameSpeed());   // polish.js: EASY / HARD
     MarsLand.draw();
   } else if (mode === 'marsbase') {
-    MarsBase.update(dt);
+    MarsBase.update(dt * gameSpeed());   // polish.js: EASY / HARD
     MarsBase.draw();
   } else if (mode === 'rover') {
-    MarsRover.update(dt);
+    MarsRover.update(dt * gameSpeed());   // polish.js: EASY / HARD
     MarsRover.draw();
   } else if (mode === 'dock') {
-    Dock.update(dt);
+    Dock.update(dt * gameSpeed());   // polish.js: EASY / HARD
     Dock.draw();
   } else if (mode === 'checkup') {
-    Checkup.update(dt);
+    Checkup.update(dt * gameSpeed());   // polish.js: EASY / HARD
     Checkup.draw();
   } else if (mode === 'cruise') {
-    MoonCruise.update(dt);
+    MoonCruise.update(dt * gameSpeed());   // polish.js: EASY / HARD
     MoonCruise.draw();
   } else if (mode === 'moonland') {
-    MoonLand.update(dt);
+    MoonLand.update(dt * gameSpeed());   // polish.js: EASY / HARD
     MoonLand.draw();
   } else if (mode === 'moonwalk') {
-    MoonWalk.update(dt);
+    MoonWalk.update(dt * gameSpeed());   // polish.js: EASY / HARD
     MoonWalk.draw();
   } else if (mode === 'walk') {
-    Spacewalk.update(dt);
+    Spacewalk.update(dt * gameSpeed());   // polish.js: EASY / HARD
     Spacewalk.draw();
   } else if (mode === 'calm') {
-    CalmPet.update(dt);
+    CalmPet.update(dt * gameSpeed());   // polish.js: EASY / HARD
     CalmPet.draw();
   } else if (mode === 'landing') {
-    Landing.update(dt);
+    Landing.update(dt * gameSpeed());   // polish.js: EASY / HARD
     Landing.draw();
   } else if (mode === 'room') {
     drawRoomScene();
